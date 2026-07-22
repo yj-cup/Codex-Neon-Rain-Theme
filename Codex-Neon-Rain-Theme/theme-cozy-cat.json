@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-cozy-cat-jian-ge",
+  "name": "暖夜猫语 · 健哥",
+  "brandSubtitle": "CODEX COZY CAT",
+  "tagline": "在柔光、黑猫与安静的夜里专注创造。",
+  "projectPrefix": "选择项目 · ",
+  "projectLabel": "◉  选择项目",
+  "statusText": "COZY CAT ONLINE",
+  "quote": "CREATE IN QUIET LIGHT",
+  "image": "cozy-cat.jpg",
+  "appearance": "dark",
+  "art": {
+    "focusX": 0.68,
+    "focusY": 0.5,
+    "safeArea": "left",
+    "taskMode": "ambient"
+  },
+  "palette": {
+    "accent": "#C78E83"
+  },
+  "colors": {
+    "background": "#101216",
+    "panel": "#1A1C20",
+    "panelAlt": "#24262B",
+    "accent": "#C78E83",
+    "accentAlt": "#D8C4A5",
+    "secondary": "#737B87",
+    "highlight": "#E2B5AA",
+    "text": "#F5F0EB",
+    "muted": "#BDB5AE",
+    "line": "rgba(216, 196, 165, .24)"
+  },
+  "promoTitle": "Codex Cozy Cat",
+  "promoSub": "Warm light, quiet company, focused work.",
+  "promoUrl": "https://github.com/Fei-Away/Codex-Dream-Skin"
+}

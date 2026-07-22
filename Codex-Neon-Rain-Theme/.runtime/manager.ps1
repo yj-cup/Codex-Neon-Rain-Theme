@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('start', 'background', 'restore')]
+  [ValidateSet('start', 'cozy-cat', 'background', 'restore')]
   [string]$Action
 )
 
@@ -78,7 +78,7 @@ function Test-InstalledRuntime {
 function Stop-LegacyTray {
   $legacyTray = [System.IO.Path]::GetFullPath((Join-Path $engineRoot 'scripts\tray-dream-skin.ps1'))
   $processes = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" `
-    -ErrorAction SilentlyContinue
+    -OperationTimeoutSec 2 -ErrorAction SilentlyContinue
   foreach ($process in $processes) {
     if ($process.ProcessId -eq $PID -or -not $process.CommandLine) { continue }
     if ($process.CommandLine.IndexOf($legacyTray, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
@@ -112,7 +112,7 @@ function Install-Runtime {
     Expand-Archive -LiteralPath $archivePath -DestinationPath $tempRoot -ErrorAction Stop
     $installScript = Join-Path $tempRoot 'scripts\install-dream-skin.ps1'
     Assert-Hash -Path $installScript -Expected ([string]$manifest.runtimeFiles.'scripts/install-dream-skin.ps1')
-    & $installScript
+    & $installScript -NoShortcuts
     if (-not $?) { throw 'Runtime installer returned a failure status.' }
   } finally {
     if (Test-Path -LiteralPath $tempRoot) {
@@ -198,8 +198,10 @@ function Select-CustomBackground {
 }
 
 function Apply-ThemeIfNeeded {
-  param([Parameter(Mandatory = $true)][string]$ImagePath)
-  $themePath = Join-Path $bundleRoot 'theme.json'
+  param(
+    [Parameter(Mandatory = $true)][string]$ImagePath,
+    [Parameter(Mandatory = $true)][string]$ThemePath
+  )
   $theme = Read-JsonFile -Path $themePath
   . (Join-Path $engineRoot 'scripts\common-windows.ps1')
   . (Join-Path $engineRoot 'scripts\theme-windows.ps1')
@@ -208,9 +210,14 @@ function Apply-ThemeIfNeeded {
   $apply = $true
   try {
     $active = Read-DreamSkinTheme -ThemeDirectory $paths.Active
-    $apply = [string]$active.Theme.name -cne [string]$theme.name -or
+    $apply = [string]$active.Theme.id -cne [string]$theme.id -or
+      [string]$active.Theme.name -cne [string]$theme.name -or
       [string]$active.Theme.appearance -cne [string]$theme.appearance -or
       [string]$active.Theme.palette.accent -cne [string]$theme.palette.accent -or
+      [double]$active.Theme.art.focusX -ne [double]$theme.art.focusX -or
+      [double]$active.Theme.art.focusY -ne [double]$theme.art.focusY -or
+      [string]$active.Theme.art.safeArea -cne [string]$theme.art.safeArea -or
+      [string]$active.Theme.art.taskMode -cne [string]$theme.art.taskMode -or
       (Get-FileHash -Algorithm SHA256 -LiteralPath $active.ImagePath).Hash -cne
       (Get-FileHash -Algorithm SHA256 -LiteralPath $ImagePath).Hash
   } catch {}
@@ -238,15 +245,15 @@ try {
   if ($Action -eq 'background') {
     $selectedImage = Select-CustomBackground
     if ($null -eq $selectedImage) { exit 0 }
-    Apply-ThemeIfNeeded -ImagePath $selectedImage
+    Apply-ThemeIfNeeded -ImagePath $selectedImage -ThemePath (Join-Path $bundleRoot 'theme.json')
     $startScript = Join-Path $engineRoot 'scripts\start-dream-skin.ps1'
     & $startScript -PromptRestart
     if (-not $?) { throw 'Theme launcher returned a failure status.' }
     Write-Host 'Custom background saved and applied.' -ForegroundColor Green
     exit 0
   }
-  Stop-LegacyTray
   if (-not (Test-InstalledRuntime -Manifest $manifest)) {
+    Stop-LegacyTray
     Write-Host 'Installing verified compact runtime...' -ForegroundColor Cyan
     Install-Runtime
   }
@@ -254,12 +261,19 @@ try {
     throw 'Installed runtime did not pass the package manifest check.'
   }
   Remove-LegacyShortcuts
-  Apply-ThemeIfNeeded -ImagePath (Get-PreferredImagePath)
+  if ($Action -eq 'cozy-cat') {
+    Apply-ThemeIfNeeded -ImagePath (Join-Path $bundleRoot 'cozy-cat.jpg') `
+      -ThemePath (Join-Path $bundleRoot 'theme-cozy-cat.json')
+  } else {
+    Apply-ThemeIfNeeded -ImagePath (Get-PreferredImagePath) `
+      -ThemePath (Join-Path $bundleRoot 'theme.json')
+  }
 
   $startScript = Join-Path $engineRoot 'scripts\start-dream-skin.ps1'
   & $startScript -PromptRestart
   if (-not $?) { throw 'Theme launcher returned a failure status.' }
-  Write-Host 'Neon Rain is active. No tray or hidden PowerShell process was created.' -ForegroundColor Green
+  $activeLabel = if ($Action -eq 'cozy-cat') { 'Cozy Cat' } else { 'Neon Rain' }
+  Write-Host "$activeLabel is active. No tray or hidden PowerShell process was created." -ForegroundColor Green
 } catch {
   Write-Host ''
   Write-Host $_.Exception.Message -ForegroundColor Red

@@ -585,10 +585,26 @@ function Get-DreamSkinCdpBrowserIdentity {
 
 function Get-DreamSkinPortListeners {
   param([int]$Port)
-  if (-not (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
-    throw 'Get-NetTCPConnection is required to verify CDP listener ownership.'
+  $netstat = Join-Path $env:SystemRoot 'System32\netstat.exe'
+  if (-not (Test-Path -LiteralPath $netstat -PathType Leaf)) {
+    throw 'netstat.exe is required to verify CDP listener ownership.'
   }
-  return @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+  $listeners = @()
+  foreach ($line in @(& $netstat -ano -p tcp 2>$null)) {
+    if ($line -notmatch '^\s*TCP\s+(?<local>\S+)\s+\S+\s+LISTENING\s+(?<pid>\d+)\s*$') { continue }
+    $endpoint = $Matches.local
+    $separator = $endpoint.LastIndexOf(':')
+    if ($separator -lt 0) { continue }
+    $listenerPort = 0
+    if (-not [int]::TryParse($endpoint.Substring($separator + 1), [ref]$listenerPort) -or
+      $listenerPort -ne $Port) { continue }
+    $listeners += [pscustomobject]@{
+      LocalAddress = $endpoint.Substring(0, $separator).Trim('[', ']')
+      LocalPort = $listenerPort
+      OwningProcess = [int]$Matches.pid
+    }
+  }
+  return @($listeners)
 }
 
 function Test-DreamSkinPortAvailable {
@@ -602,8 +618,8 @@ function Test-DreamSkinCodexPortOwner {
   if ($listeners.Count -eq 0) { return $false }
   foreach ($listener in $listeners) {
     if ($listener.LocalAddress -notin @('127.0.0.1', '::1')) { return $false }
-    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$listener.OwningProcess)" -ErrorAction SilentlyContinue
-    $processPath = if ($process) { Get-DreamSkinProcessExecutablePath -ProcessInfo $process } else { $null }
+    $process = Get-Process -Id ([int]$listener.OwningProcess) -ErrorAction SilentlyContinue
+    $processPath = if ($process) { $process.Path } else { $null }
     if (-not $processPath -or -not (Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable)) {
       return $false
     }
@@ -728,7 +744,9 @@ function Stop-DreamSkinRecordedInjector {
   param([AllowNull()][object]$State)
   if ($null -eq $State -or -not $State.injectorPid) { return $true }
   $processId = [int]$State.injectorPid
-  $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+  if (-not (Get-Process -Id $processId -ErrorAction SilentlyContinue)) { return $true }
+  $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" `
+    -OperationTimeoutSec 2 -ErrorAction SilentlyContinue
   if (-not $process) { return $true }
 
   $expectedInjector = if ($State.injectorPath) {
@@ -777,11 +795,12 @@ function Stop-DreamSkinRecordedInjector {
 
 function Get-DreamSkinCodexProcesses {
   param([Parameter(Mandatory = $true)][object]$Codex)
-  return @(Get-CimInstance Win32_Process -Filter "Name = 'ChatGPT.exe'" -ErrorAction SilentlyContinue |
-    Where-Object {
-      $processPath = Get-DreamSkinProcessExecutablePath -ProcessInfo $_
-      Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable
-    })
+  return @(Get-Process -Name ChatGPT -ErrorAction SilentlyContinue | ForEach-Object {
+    $processPath = $_.Path
+    if ($processPath -and (Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable)) {
+      [pscustomobject]@{ ProcessId = $_.Id; ExecutablePath = $processPath }
+    }
+  })
 }
 
 function Stop-DreamSkinCodex {
@@ -802,8 +821,8 @@ function Stop-DreamSkinCodex {
     throw 'Codex did not close within 15 seconds. Close it manually or explicitly authorize a forced restart.'
   }
   foreach ($item in $remaining) {
-    $current = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$item.ProcessId)" -ErrorAction SilentlyContinue
-    $currentPath = if ($current) { Get-DreamSkinProcessExecutablePath -ProcessInfo $current } else { $null }
+    $current = Get-Process -Id ([int]$item.ProcessId) -ErrorAction SilentlyContinue
+    $currentPath = if ($current) { $current.Path } else { $null }
     if ($currentPath -and (Test-DreamSkinPathEqual -Left $currentPath -Right $Codex.Executable)) {
       Stop-Process -Id $item.ProcessId -Force -ErrorAction SilentlyContinue
     }

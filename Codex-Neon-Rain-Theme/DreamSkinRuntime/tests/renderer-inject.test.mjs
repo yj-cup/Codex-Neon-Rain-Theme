@@ -20,6 +20,12 @@ assert.doesNotMatch(
   "The skin must preserve Codex's native fixed header so the side-panel toggle remains reachable.",
 );
 
+assert.match(
+  css,
+  /\.dream-home-utility\s*\{[^}]*\bwidth:\s*100%\s*!important;[^}]*\bmargin-inline:\s*0\s*!important;/s,
+  "The home utility bar must share the composer's full width without native side margins.",
+);
+
 function createFixture({
   shellPresent,
   mainPresent = shellPresent,

@@ -129,6 +129,9 @@ try {
 
   $installSource = Read-DreamSkinUtf8File -Path (Join-Path $Root 'scripts\install-dream-skin.ps1')
   $commonSource = Read-DreamSkinUtf8File -Path (Join-Path $Root 'scripts\common-windows.ps1')
+  if ($installSource -notmatch '(?s)param\s*\([^)]*\[switch\]\$NoShortcuts') {
+    throw 'Compact installer entry point no longer accepts the NoShortcuts switch.'
+  }
   $hashVerificationIndex = $commonSource.IndexOf(
     'Staged Dream Skin runtime failed hash verification', [System.StringComparison]::Ordinal
   )
@@ -890,6 +893,10 @@ try {
   $commonSource = Read-DreamSkinUtf8File -Path (Join-Path $Root 'scripts\common-windows.ps1')
   if (-not $commonSource.Contains('State was preserved.')) {
     throw 'Mismatched live injector identity does not fail closed with preserved state.'
+  }
+  if (-not $commonSource.Contains("System32\netstat.exe") -or
+    $commonSource.Contains('Get-NetTCPConnection')) {
+    throw 'CDP port discovery regressed to the slow Windows CIM networking provider.'
   }
 
   $node = Get-DreamSkinNodeRuntime
