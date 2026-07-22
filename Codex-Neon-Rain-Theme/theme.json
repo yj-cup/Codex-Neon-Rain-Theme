@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-neon-rain-jian-ge",
+  "name": "紫雨霓虹 · 健哥",
+  "brandSubtitle": "CODEX NEON RAIN",
+  "tagline": "让灵感在雨夜与霓虹之间醒来。",
+  "projectPrefix": "选择项目 · ",
+  "projectLabel": "◉  选择项目",
+  "statusText": "NEON RAIN ONLINE",
+  "quote": "BUILD BEYOND THE RAIN",
+  "image": "background.jpg",
+  "appearance": "auto",
+  "art": {
+    "focusX": 0.54,
+    "focusY": 0.48,
+    "safeArea": "left",
+    "taskMode": "ambient"
+  },
+  "palette": {
+    "accent": "#FF45D4"
+  },
+  "colors": {
+    "background": "#090D22",
+    "panel": "#14172F",
+    "panelAlt": "#1C2040",
+    "accent": "#FF45D4",
+    "accentAlt": "#6BE8FF",
+    "secondary": "#7867FF",
+    "highlight": "#FF75E3",
+    "text": "#F7F3FF",
+    "muted": "#BBB8D8",
+    "line": "rgba(125, 170, 255, .28)"
+  },
+  "promoTitle": "Codex Neon Rain",
+  "promoSub": "Purple rain, cyan light, focused work.",
+  "promoUrl": "https://github.com/Fei-Away/Codex-Dream-Skin"
+}
