@@ -757,11 +757,19 @@ try {
     '.thread-scroll-container .bg-gradient-to-t.from-token-main-surface-primary',
     '--dream-immersive-composer',
     'background-position: var(--dream-art-position)',
-    '.dream-home-utility',
-    ':has(.dream-home-utility) .composer-surface-chrome',
     ':is(.dream-task-ambient, .dream-task-banner):has(main.main-surface:not(.dream-home-shell))'
   )) {
     if (-not $css.Contains($requiredCss)) { throw "Windows immersive CSS is missing: $requiredCss" }
+  }
+  foreach ($forbiddenHomeLayoutCss in @(
+    '.dream-home-utility {',
+    '.dream-home > div:first-child',
+    '--thread-content-max-width',
+    '.dream-home [data-testid="home-icon"]'
+  )) {
+    if ($css.Contains($forbiddenHomeLayoutCss)) {
+      throw "Windows skin overrides Codex native home geometry: $forbiddenHomeLayoutCss"
+    }
   }
   $traySource = Read-DreamSkinUtf8File -Path (Join-Path $Root 'scripts\tray-dream-skin.ps1')
   foreach ($requiredTrayAction in @('System.Windows.Forms.NotifyIcon', '暂停皮肤', '继续显示皮肤', '更换背景图', '已保存主题', '完全恢复 Codex')) {

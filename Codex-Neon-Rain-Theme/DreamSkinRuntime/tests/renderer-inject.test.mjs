@@ -20,10 +20,22 @@ assert.doesNotMatch(
   "The skin must preserve Codex's native fixed header so the side-panel toggle remains reachable.",
 );
 
-assert.match(
+assert.doesNotMatch(
   css,
-  /\.dream-home-utility\s*\{[^}]*\bwidth:\s*100%\s*!important;[^}]*\bmargin-inline:\s*0\s*!important;/s,
-  "The home utility bar must share the composer's full width without native side margins.",
+  /\.dream-home\s+\[data-testid=["']home-icon["']\]\s*\{[^}]*\bdisplay\s*:\s*none/i,
+  "The skin must keep Codex's native home icon visible.",
+);
+
+assert.doesNotMatch(
+  css,
+  /\.dream-home-utility\s*\{/,
+  "The skin must preserve the native project utility bar geometry.",
+);
+
+assert.doesNotMatch(
+  css,
+  /\.dream-home\s*>\s*div:first-child|--thread-content-max-width/,
+  "The skin must not replace Codex's native home layout geometry.",
 );
 
 function createFixture({
