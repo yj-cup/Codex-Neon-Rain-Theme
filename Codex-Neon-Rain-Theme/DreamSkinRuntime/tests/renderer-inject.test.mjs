@@ -8,6 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const windowsRoot = path.resolve(here, "..");
 const template = await fs.readFile(path.join(windowsRoot, "assets", "renderer-inject.js"), "utf8");
 const css = await fs.readFile(path.join(windowsRoot, "assets", "dream-skin.css"), "utf8");
+const injectorSource = await fs.readFile(path.join(windowsRoot, "scripts", "injector.mjs"), "utf8");
 const buildPayload = (config = {}) => template
   .replace("__DREAM_CSS_JSON__", JSON.stringify(".fixture { color: blue; }"))
   .replace("__DREAM_ART_JSON__", JSON.stringify("data:image/png;base64,AA=="))
@@ -36,6 +37,18 @@ assert.doesNotMatch(
   css,
   /\.dream-home\s*>\s*div:first-child|--thread-content-max-width/,
   "The skin must not replace Codex's native home layout geometry.",
+);
+
+assert.doesNotMatch(
+  injectorSource,
+  /Boolean\(result\.hero\)/,
+  "Verification must not require the removed custom home hero container.",
+);
+
+assert.match(
+  injectorSource,
+  /!result\.homePresent\s*\|\|\s*!result\.suggestionsPresent\s*\|\|\s*\(result\.cards\.length >= 2/,
+  "Verification must accept Codex's native home geometry while validating visible suggestion cards.",
 );
 
 function createFixture({
