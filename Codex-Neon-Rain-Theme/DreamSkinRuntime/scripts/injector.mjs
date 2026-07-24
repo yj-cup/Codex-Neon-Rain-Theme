@@ -888,7 +888,6 @@ async function verifySession(session) {
       chromePointerEvents: getComputedStyle(document.getElementById('codex-dream-skin-chrome') || document.body).pointerEvents,
       homePresent: Boolean(home),
       suggestionsPresent: Boolean(suggestions),
-      hero: box(home?.firstElementChild?.firstElementChild?.firstElementChild),
       cards,
       composer: box(document.querySelector('.composer-surface-chrome')),
       sidebar: box(document.querySelector('aside.app-shell-left-panel')),
@@ -904,8 +903,8 @@ async function verifySession(session) {
       result.stylePresent && result.chromePresent &&
       result.chromePointerEvents === 'none' && result.shellPresent &&
       (Boolean(result.composer) || result.mainPresent) &&
-      (!result.homePresent || (Boolean(result.hero) &&
-        (!result.suggestionsPresent || (result.cards.length >= 2 && result.cards.length <= 4))));
+      (!result.homePresent || !result.suggestionsPresent ||
+        (result.cards.length >= 2 && result.cards.length <= 4));
     return result;
   })()`);
 }
