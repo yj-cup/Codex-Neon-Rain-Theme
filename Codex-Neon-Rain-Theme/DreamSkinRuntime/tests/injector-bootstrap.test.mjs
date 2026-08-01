@@ -13,14 +13,16 @@ function createFixture() {
   const observers = [];
   const timers = new Map();
   let nextTimer = 1;
-  const markers = { shell: false, sidebar: false };
+  const markers = { shell: false, sidebar: false, main: false, applicationMenu: false };
   const context = {
     window: { installs: [] },
     document: {
-      documentElement: {},
+      documentElement: { dataset: {} },
       body: {},
       querySelector(selector) {
         if (selector === "main.main-surface") return markers.shell ? {} : null;
+        if (selector === "main") return markers.main ? {} : null;
+        if (selector === '[role="main"]') return null;
         if (selector === "aside.app-shell-left-panel") return markers.sidebar ? {} : null;
         return null;
       },
@@ -41,24 +43,34 @@ function createFixture() {
     },
     clearTimeout(id) { timers.delete(id); },
   };
+  Object.defineProperty(context.document.documentElement.dataset, "codexWindowChrome", {
+    get: () => markers.applicationMenu ? "application-menu" : undefined,
+  });
   return { context, markers, observers };
 }
 
 const guarded = createFixture();
 vm.runInNewContext(earlyPayloadFor('window.installs.push("guarded")', "guarded"), guarded.context);
 assert.deepEqual(guarded.context.window.installs, [], "Auxiliary app targets must remain untouched.");
-guarded.markers.shell = true;
+guarded.markers.main = true;
 guarded.observers[0].callback([]);
-assert.deepEqual(guarded.context.window.installs, [], "A main surface without the Codex sidebar is not sufficient.");
-guarded.markers.sidebar = true;
+assert.deepEqual(guarded.context.window.installs, [], "A generic main element must not identify an auxiliary window.");
+guarded.markers.applicationMenu = true;
 guarded.observers[0].callback([]);
-assert.deepEqual(guarded.context.window.installs, ["guarded"], "The guarded payload should install once the shell is complete.");
+assert.deepEqual(guarded.context.window.installs, ["guarded"], "The guarded payload should install in the Windows primary Codex window.");
+
+const legacyShell = createFixture();
+vm.runInNewContext(earlyPayloadFor('window.installs.push("legacy")', "legacy"), legacyShell.context);
+legacyShell.markers.shell = true;
+legacyShell.markers.sidebar = true;
+legacyShell.observers[0].callback([]);
+assert.deepEqual(legacyShell.context.window.installs, ["legacy"], "The previous Codex shell markers must remain supported.");
 
 const generations = createFixture();
 vm.runInNewContext(earlyPayloadFor('window.installs.push("old")', "old"), generations.context);
 vm.runInNewContext(earlyPayloadFor('window.installs.push("new")', "new"), generations.context);
-generations.markers.shell = true;
-generations.markers.sidebar = true;
+generations.markers.main = true;
+generations.markers.applicationMenu = true;
 for (const observer of generations.observers) observer.callback([]);
 assert.deepEqual(
   generations.context.window.installs,

@@ -212,6 +212,8 @@ function isValidCdpPageTarget(item, port) {
   if (item?.type !== "page" || !item.url?.startsWith("app://") || typeof item.id !== "string" ||
       !BROWSER_ID_PATTERN.test(item.id) || !item.webSocketDebuggerUrl) return false;
   try {
+    const pageUrl = new URL(item.url);
+    if (pageUrl.searchParams.has("initialRoute")) return false;
     const debuggerUrl = new URL(validatedDebuggerUrl(item, port));
     return debuggerUrl.pathname === `/devtools/page/${item.id}`;
   } catch {
@@ -551,11 +553,13 @@ async function probeSession(session) {
       shell: Boolean(document.querySelector('main.main-surface')),
       sidebar: Boolean(document.querySelector('aside.app-shell-left-panel')),
       composer: Boolean(document.querySelector('.composer-surface-chrome')),
-      main: Boolean(document.querySelector('[role="main"]')),
+      main: Boolean(document.querySelector('main, [role="main"]')),
+      applicationMenu: document.documentElement?.dataset?.codexWindowChrome === 'application-menu',
     };
     return {
       markers,
-      codex: location.protocol === 'app:' && markers.shell && (markers.composer || markers.main),
+      codex: location.protocol === 'app:' && markers.main &&
+        (markers.shell || markers.applicationMenu),
     };
   })()`);
 }
@@ -631,9 +635,11 @@ export function earlyPayloadFor(payload, revision) {
       if (window[generationKey] !== generation) { stop(); return true; }
       const root = document.documentElement;
       if (!root || !document.body) return false;
-      const shell = document.querySelector('main.main-surface');
+      const shell = document.querySelector('main.main-surface') ||
+        document.querySelector('main') || document.querySelector('[role="main"]');
       const sidebar = document.querySelector('aside.app-shell-left-panel');
-      if (!shell || !sidebar) return false;
+      const applicationMenu = root.dataset?.codexWindowChrome === 'application-menu';
+      if (!shell || (!applicationMenu && !sidebar)) return false;
       stop();
       ${payload};
       window[appliedKey] = generation;
@@ -879,6 +885,8 @@ async function verifySession(session) {
     const home = document.querySelector('.dream-home');
     const suggestions = home?.querySelector('.group\\\\/home-suggestions') ?? null;
     const cards = suggestions ? [...suggestions.querySelectorAll('button')].map(box) : [];
+    const shellMain = document.querySelector('main.main-surface') ||
+      document.querySelector('main') || document.querySelector('[role="main"]');
     const result = {
       installed: document.documentElement.classList.contains('codex-dream-skin'),
       version: window.__CODEX_DREAM_SKIN_STATE__?.version ?? null,
@@ -891,8 +899,8 @@ async function verifySession(session) {
       cards,
       composer: box(document.querySelector('.composer-surface-chrome')),
       sidebar: box(document.querySelector('aside.app-shell-left-panel')),
-      shellPresent: Boolean(document.querySelector('main.main-surface')),
-      mainPresent: Boolean(document.querySelector('[role="main"]')),
+      shellPresent: Boolean(shellMain),
+      mainPresent: Boolean(document.querySelector('main, [role="main"]')),
       viewport: { width: innerWidth, height: innerHeight },
       documentOverflow: {
         x: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -1362,6 +1370,7 @@ if (path.resolve(process.argv[1] || "") === path.resolve(scriptPath)) {
     { ...validPageTarget, id: "other-page" },
     { ...validPageTarget, id: 123 },
     { ...validPageTarget, type: "other" },
+    { ...validPageTarget, url: "app://-/index.html?initialRoute=%2Favatar-overlay" },
   ];
   if (!valid || browserId !== "test-browser" || !isValidCdpPageTarget(validPageTarget, options.port) ||
       invalidPageTargets.some((item) => isValidCdpPageTarget(item, options.port))) {

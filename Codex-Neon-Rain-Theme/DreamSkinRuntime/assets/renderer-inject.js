@@ -29,6 +29,7 @@
     "--dream-image-luma",
   ];
   const HOME_UTILITY_CLASS = "dream-home-utility";
+  const SHELL_CLASS = "dream-shell-main";
   const installToken = {};
   let samplingNativeShell = false;
   let observer = null;
@@ -282,6 +283,7 @@
     document.querySelectorAll(".dream-home").forEach((node) => node.classList.remove("dream-home"));
     document.querySelectorAll(".dream-task").forEach((node) => node.classList.remove("dream-task"));
     document.querySelectorAll(".dream-home-shell").forEach((node) => node.classList.remove("dream-home-shell"));
+    document.querySelectorAll(`.${SHELL_CLASS}`).forEach((node) => node.classList.remove(SHELL_CLASS));
     document.querySelectorAll(`.${HOME_UTILITY_CLASS}`).forEach((node) => node.classList.remove(HOME_UTILITY_CLASS));
     document.getElementById(STYLE_ID)?.remove();
     document.getElementById(CHROME_ID)?.remove();
@@ -338,6 +340,11 @@
       clearSkinDom();
       return;
     }
+
+    for (const candidate of document.querySelectorAll(`.${SHELL_CLASS}`)) {
+      if (candidate !== shellMain) candidate.classList.remove(SHELL_CLASS, "dream-home-shell");
+    }
+    shellMain.classList.add(SHELL_CLASS);
 
     root.classList.add("codex-dream-skin");
     applyProfile(root);

@@ -751,13 +751,14 @@ try {
   $css = Read-DreamSkinUtf8File -Path (Join-Path $Root 'assets\dream-skin.css')
   foreach ($requiredCss in @(
     'background-image: var(--dream-art)',
-    'main.main-surface > header.app-header-tint',
+    'main.dream-shell-main > header.app-header-tint',
     '[class~="group/application-menu-top-bar"]',
+    '[class*="_ApplicationMenuTopBar_"]',
     '.app-shell-main-content-top-fade',
     '.thread-scroll-container .bg-gradient-to-t.from-token-main-surface-primary',
     '--dream-immersive-composer',
     'background-position: var(--dream-art-position)',
-    ':is(.dream-task-ambient, .dream-task-banner):has(main.main-surface:not(.dream-home-shell))'
+    ':is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))'
   )) {
     if (-not $css.Contains($requiredCss)) { throw "Windows immersive CSS is missing: $requiredCss" }
   }
@@ -880,7 +881,8 @@ try {
   foreach ($requiredInjectorBehavior in @(
     'MAX_ART_BYTES', 'createHash', 'readImageMetadata', '50MP safety limit', 'STRONG_THEME_AUDIT_MS',
     'Page.addScriptToEvaluateOnNewDocument', 'Page.removeScriptToEvaluateOnNewDocument', 'earlyPayloadFor',
-    "markers.shell && (markers.composer || markers.main)",
+    "markers.main &&",
+    "markers.shell || markers.applicationMenu",
     '(Boolean(result.composer) || result.mainPresent)'
   )) {
     if (-not $injectorSource.Contains($requiredInjectorBehavior)) {

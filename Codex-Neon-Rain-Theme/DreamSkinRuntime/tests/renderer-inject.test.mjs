@@ -17,9 +17,12 @@ const payload = buildPayload();
 
 assert.doesNotMatch(
   css,
-  /main\.main-surface\s*>\s*header\.app-header-tint\s*\{[^}]*\b(?:position|z-index)\s*:/,
+  /main\.dream-shell-main\s*>\s*header\.app-header-tint\s*\{[^}]*\b(?:position|z-index)\s*:/,
   "The skin must preserve Codex's native fixed header so the side-panel toggle remains reachable.",
 );
+
+assert.match(css, /\[class\*="_ApplicationMenuTopBar_"\]/, "The skin must support the newer Codex application menu class.");
+assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
 assert.doesNotMatch(
   css,
@@ -123,8 +126,9 @@ function createFixture({
       nodes.set(node.id, node);
     },
   };
+  const shellClasses = new Set();
   const shellMain = {
-    classList: makeClassList(),
+    classList: makeClassList(shellClasses),
     getBoundingClientRect() {
       return { left: 290, top: 36, width: 990, height: 784 };
     },
@@ -195,6 +199,7 @@ function createFixture({
     querySelectorAll(selector) {
       if (selector === '[role="main"]') return hasMain ? [routeMain] : [];
       if (selector === ".dream-task") return routeClasses.has("dream-task") ? [routeMain] : [];
+      if (selector === ".dream-shell-main") return shellClasses.has("dream-shell-main") ? [shellMain] : [];
       if (selector === ".dream-home-utility") {
         return utilityClasses.has("dream-home-utility") ? [utilityNode] : [];
       }
@@ -259,6 +264,7 @@ function createFixture({
     rootClasses,
     rootStyles,
     revokedUrls,
+    shellClasses,
     routeClasses,
     utilityClasses,
     setShellPresent(value) {
@@ -280,6 +286,7 @@ assert.equal(main.nodes.has("codex-dream-skin-chrome"), true);
 assert.equal(main.rootClasses.has("dream-theme-dark"), true);
 assert.equal(main.rootClasses.has("dream-art-standard"), true);
 assert.equal(main.rootClasses.has("dream-task-ambient"), true);
+assert.equal(main.shellClasses.has("dream-shell-main"), true);
 assert.equal(main.routeClasses.has("dream-task"), true);
 assert.equal(main.context.window.__CODEX_DREAM_SKIN_STATE__.cleanup(), true);
 assert.equal(main.rootClasses.has("codex-dream-skin"), false);
