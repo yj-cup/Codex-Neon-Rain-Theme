@@ -333,9 +333,12 @@
     // it, and clearing the skin there flashes native colors over the active theme.
     // True auxiliary windows (pets, blank targets) still have no main surface, so
     // they continue to clear residual skin state.
-    const shellMain = document.querySelector("main.main-surface") ||
-      document.querySelector("main") ||
-      document.querySelector('[role="main"]');
+    const shellMain = [...document.querySelectorAll(
+      'main[data-app-shell-main-surface], main.main-surface'
+    )].find((candidate) => {
+      const bounds = candidate.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0;
+    });
     if (!shellMain) {
       clearSkinDom();
       return;
@@ -360,13 +363,15 @@
       style.dataset.dreamVersion = "3";
     }
 
-    const home = document.querySelector('[role="main"]:has([data-testid="home-icon"])');
-    const mainCandidates = [...document.querySelectorAll('[role="main"]')];
-    if (!mainCandidates.length) mainCandidates.push(shellMain);
-    for (const candidate of mainCandidates) {
+    const mainCandidates = [...shellMain.querySelectorAll('[role="main"]')];
+    const home = mainCandidates.find((candidate) =>
+      candidate.querySelector('[data-testid="home-icon"]'));
+    const activeCandidates = mainCandidates.length ? mainCandidates : [shellMain];
+    for (const candidate of document.querySelectorAll('[role="main"]')) {
       candidate.classList.toggle("dream-home", candidate === home);
-      candidate.classList.toggle("dream-task", candidate !== home);
+      candidate.classList.toggle("dream-task", activeCandidates.includes(candidate) && candidate !== home);
     }
+    if (!mainCandidates.length) shellMain.classList.toggle("dream-task", !home);
     const utilityBars = new Set(home ? home.querySelectorAll('[class*="_homeUtilityBar_"]') : []);
     for (const candidate of document.querySelectorAll(`.${HOME_UTILITY_CLASS}`)) {
       if (!utilityBars.has(candidate)) candidate.classList.remove(HOME_UTILITY_CLASS);
