@@ -4,7 +4,9 @@ param(
   [switch]$RestartExisting,
   [switch]$PromptRestart,
   [string]$ProfilePath,
-  [switch]$ForegroundInjector
+  [switch]$ForegroundInjector,
+  [ValidateRange(1000, 120000)]
+  [int]$RendererTimeoutMs = 90000
 )
 
 $ErrorActionPreference = 'Stop'
@@ -225,9 +227,10 @@ try {
     }
     Write-DreamSkinState -Path $StatePath -State $state
 
+    Write-Host 'Waiting for the Codex page and theme verification...'
     $verify = Invoke-DreamSkinNative -FilePath $node.Path -ArgumentList @(
       $Injector, '--verify', '--port', "$Port",
-      '--browser-id', $cdpIdentity.BrowserId, '--timeout-ms', '30000')
+      '--browser-id', $cdpIdentity.BrowserId, '--timeout-ms', "$RendererTimeoutMs")
     Write-DreamSkinUtf8FileAtomically -Path $VerifyPath -Content (($verify.Output -join "`r`n") + "`r`n")
     if ($verify.ExitCode -ne 0) { throw "Dream Skin verification failed. See $VerifyPath" }
   } catch {

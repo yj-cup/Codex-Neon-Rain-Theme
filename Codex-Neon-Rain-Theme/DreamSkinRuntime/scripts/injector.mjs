@@ -550,7 +550,7 @@ async function readThemeSourceStamp(loadedTheme) {
 async function probeSession(session) {
   return session.evaluate(`(() => {
     const markers = {
-      shell: Boolean(document.querySelector('main.main-surface')),
+      shell: Boolean((document.querySelector('main[data-app-shell-main-surface]') || document.querySelector('main.main-surface'))),
       sidebar: Boolean(document.querySelector('aside.app-shell-left-panel')),
       composer: Boolean(document.querySelector('.composer-surface-chrome')),
       main: Boolean(document.querySelector('main, [role="main"]')),
@@ -558,6 +558,7 @@ async function probeSession(session) {
     };
     return {
       markers,
+      readyState: document.readyState,
       codex: location.protocol === 'app:' && markers.main &&
         (markers.shell || markers.applicationMenu),
     };
@@ -590,20 +591,23 @@ async function connectCodexTargets(port, timeoutMs, expectedBrowserId) {
     try {
       const targets = await listAppTargets(port, expectedBrowserId);
       const connected = [];
+      const probes = [];
       for (const target of targets) {
         let session;
         try {
           session = await connectTarget(target, port);
           const probe = await probeSession(session);
+          probes.push({ markers: probe?.markers, readyState: probe?.readyState });
           if (probe?.codex) connected.push({ target, session, probe });
           else session.close();
         } catch (error) {
           session?.close();
           lastError = error;
+          probes.push({ error: error.message });
         }
       }
       if (connected.length) return connected;
-      lastError = new Error("No page matched the expected Codex shell markers");
+      lastError = new Error(`No page matched the expected Codex shell markers; eligible app pages=${targets.length}; probes=${JSON.stringify(probes)}`);
     } catch (error) {
       if (error instanceof CdpIdentityMismatchError) throw error;
       lastError = error;
@@ -635,11 +639,11 @@ export function earlyPayloadFor(payload, revision) {
       if (window[generationKey] !== generation) { stop(); return true; }
       const root = document.documentElement;
       if (!root || !document.body) return false;
-      const shell = document.querySelector('main.main-surface') ||
+      const shell = (document.querySelector('main[data-app-shell-main-surface]') || document.querySelector('main.main-surface')) ||
         document.querySelector('main') || document.querySelector('[role="main"]');
       const sidebar = document.querySelector('aside.app-shell-left-panel');
       const applicationMenu = root.dataset?.codexWindowChrome === 'application-menu';
-      if (!shell || (!applicationMenu && !sidebar)) return false;
+      if (!shell || (!applicationMenu && !sidebar && !document.querySelector('main[data-app-shell-main-surface]'))) return false;
       stop();
       ${payload};
       window[appliedKey] = generation;
@@ -691,9 +695,11 @@ function operationUiExpression(action, token, state = "loading", message = "") {
       : value === "success" ? 1800 : value === "cancelled" ? 2400 : 6000;
     const issuedAt = (value) => Number(String(value).split(":")[1]) || 0;
     const positionInMainArea = (host) => {
-      const main = document.querySelector("main.main-surface") ||
-        document.querySelector("main") ||
-        document.querySelector('[role="main"]') || document.documentElement;
+      const main = [...document.querySelectorAll('main[data-app-shell-main-surface], main.main-surface')]
+        .find((candidate) => {
+          const rect = candidate.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0;
+        }) || document.documentElement;
       const rect = main.getBoundingClientRect();
       const top = Math.max(0, rect.top);
       const left = Math.max(0, rect.left);
@@ -882,11 +888,19 @@ async function verifySession(session) {
       const r = node.getBoundingClientRect();
       return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
     };
-    const home = document.querySelector('.dream-home');
+    const shellMain = [...document.querySelectorAll('main[data-app-shell-main-surface], main.main-surface')]
+      .find((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+    const home = shellMain?.querySelector('.dream-home');
     const suggestions = home?.querySelector('.group\\\\/home-suggestions') ?? null;
     const cards = suggestions ? [...suggestions.querySelectorAll('button')].map(box) : [];
-    const shellMain = document.querySelector('main.main-surface') ||
-      document.querySelector('main') || document.querySelector('[role="main"]');
+    const composer = [...(shellMain?.querySelectorAll('.composer-surface-chrome, [class*="_ComposerLayoutRoot_"]') ?? [])]
+      .find((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
     const result = {
       installed: document.documentElement.classList.contains('codex-dream-skin'),
       version: window.__CODEX_DREAM_SKIN_STATE__?.version ?? null,
@@ -897,9 +911,10 @@ async function verifySession(session) {
       homePresent: Boolean(home),
       suggestionsPresent: Boolean(suggestions),
       cards,
-      composer: box(document.querySelector('.composer-surface-chrome')),
+      composer: box(composer),
       sidebar: box(document.querySelector('aside.app-shell-left-panel')),
       shellPresent: Boolean(shellMain),
+      shellSkinned: Boolean(shellMain?.classList.contains('dream-shell-main')),
       mainPresent: Boolean(document.querySelector('main, [role="main"]')),
       viewport: { width: innerWidth, height: innerHeight },
       documentOverflow: {
@@ -909,7 +924,7 @@ async function verifySession(session) {
     };
     result.pass = result.installed && result.version === result.expectedVersion &&
       result.stylePresent && result.chromePresent &&
-      result.chromePointerEvents === 'none' && result.shellPresent &&
+      result.chromePointerEvents === 'none' && result.shellPresent && result.shellSkinned &&
       (Boolean(result.composer) || result.mainPresent) &&
       (!result.homePresent || !result.suggestionsPresent ||
         (result.cards.length >= 2 && result.cards.length <= 4));

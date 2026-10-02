@@ -744,53 +744,64 @@ function Stop-DreamSkinRecordedInjector {
   param([AllowNull()][object]$State)
   if ($null -eq $State -or -not $State.injectorPid) { return $true }
   $processId = [int]$State.injectorPid
-  if (-not (Get-Process -Id $processId -ErrorAction SilentlyContinue)) { return $true }
-  $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" `
-    -OperationTimeoutSec 2 -ErrorAction SilentlyContinue
-  if (-not $process) { return $true }
+  $processHandle = Get-Process -Id $processId -ErrorAction SilentlyContinue
+  if (-not $processHandle) { return $true }
+  try {
+    if ($processHandle.HasExited) { return $true }
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" `
+      -OperationTimeoutSec 2 -ErrorAction SilentlyContinue
+    if (-not $process) { return $true }
 
-  $expectedInjector = if ($State.injectorPath) {
-    "$($State.injectorPath)"
-  } elseif ($State.skillRoot) {
-    Join-Path "$($State.skillRoot)" 'scripts\injector.mjs'
-  } else {
-    $null
-  }
-  $processPath = Get-DreamSkinProcessExecutablePath -ProcessInfo $process
-  $commandLine = "$($process.CommandLine)"
-  if (-not $processPath -or -not $commandLine) {
-    throw "The recorded injector PID $processId is running, but its identity cannot be inspected. State was preserved."
-  }
-  $isNodeExecutable = [System.IO.Path]::GetFileName("$processPath") -ieq 'node.exe'
-  $nodeMatches = -not $State.nodePath -or
-    (Test-DreamSkinPathEqual -Left $processPath -Right "$($State.nodePath)")
-  $injectorMatches = [bool]($expectedInjector -and
-    (Test-DreamSkinCommandLineToken -CommandLine $commandLine -Token $expectedInjector) -and
-    (Test-DreamSkinCommandLineToken -CommandLine $commandLine -Token '--watch'))
-  if ($State.port) {
-    $portPattern = '(?i)(?:^|\s)--port(?:=|\s+)' + [regex]::Escape("$($State.port)") + '(?=$|\s)'
-    $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $portPattern)
-  } else {
-    $injectorMatches = $false
-  }
-  if ($State.browserId) {
-    $browserPattern = '(?:^|\s)(?i:--browser-id)(?:=|\s+)' + [regex]::Escape("$($State.browserId)") + '(?=$|\s)'
-    $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $browserPattern)
-  }
-  $startedAt = Get-DreamSkinProcessStartedAt -ProcessId $processId
-  $startMatches = -not $State.injectorStartedAt -or $startedAt -eq "$($State.injectorStartedAt)"
-  $identityMatches = [bool]($isNodeExecutable -and $nodeMatches -and $injectorMatches -and $startMatches)
+    $expectedInjector = if ($State.injectorPath) {
+      "$($State.injectorPath)"
+    } elseif ($State.skillRoot) {
+      Join-Path "$($State.skillRoot)" 'scripts\injector.mjs'
+    } else {
+      $null
+    }
+    $processPath = Get-DreamSkinProcessExecutablePath -ProcessInfo $process
+    $commandLine = "$($process.CommandLine)"
+    if (-not $processPath -or -not $commandLine) {
+      throw "The recorded injector PID $processId is running, but its identity cannot be inspected. State was preserved."
+    }
+    $isNodeExecutable = [System.IO.Path]::GetFileName("$processPath") -ieq 'node.exe'
+    $nodeMatches = -not $State.nodePath -or
+      (Test-DreamSkinPathEqual -Left $processPath -Right "$($State.nodePath)")
+    $injectorMatches = [bool]($expectedInjector -and
+      (Test-DreamSkinCommandLineToken -CommandLine $commandLine -Token $expectedInjector) -and
+      (Test-DreamSkinCommandLineToken -CommandLine $commandLine -Token '--watch'))
+    if ($State.port) {
+      $portPattern = '(?i)(?:^|\s)--port(?:=|\s+)' + [regex]::Escape("$($State.port)") + '(?=$|\s)'
+      $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $portPattern)
+    } else {
+      $injectorMatches = $false
+    }
+    if ($State.browserId) {
+      $browserPattern = '(?:^|\s)(?i:--browser-id)(?:=|\s+)' + [regex]::Escape("$($State.browserId)") + '(?=$|\s)'
+      $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $browserPattern)
+    }
+    $startedAt = Get-DreamSkinProcessStartedAt -ProcessId $processId
+    $startMatches = -not $State.injectorStartedAt -or $startedAt -eq "$($State.injectorStartedAt)"
+    $identityMatches = [bool]($isNodeExecutable -and $nodeMatches -and $injectorMatches -and $startMatches)
 
-  if (-not $identityMatches) {
-    throw "The recorded injector PID $processId is running, but its visible identity does not match the saved Dream Skin process. State was preserved."
-  }
+    if (-not $identityMatches) {
+      throw "The recorded injector PID $processId is running, but its visible identity does not match the saved Dream Skin process. State was preserved."
+    }
 
-  Stop-Process -Id $processId -Force -ErrorAction Stop
-  try { Wait-Process -Id $processId -Timeout 5 -ErrorAction Stop } catch {}
-  if (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
-    throw "The recorded Dream Skin injector did not stop: PID $processId"
+    try {
+      Stop-Process -InputObject $processHandle -Force -ErrorAction Stop
+    } catch {
+      if (-not $processHandle.HasExited) { throw }
+    }
+    # Check the verified process handle, not a fresh PID lookup: Windows can keep
+    # a terminated process visible while another caller still holds its handle.
+    if (-not $processHandle.WaitForExit(10000)) {
+      throw "The recorded Dream Skin injector did not stop: PID $processId"
+    }
+    return $true
+  } finally {
+    $processHandle.Dispose()
   }
-  return $true
 }
 
 function Get-DreamSkinCodexProcesses {

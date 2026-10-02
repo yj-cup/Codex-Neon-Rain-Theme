@@ -13,13 +13,14 @@ function createFixture() {
   const observers = [];
   const timers = new Map();
   let nextTimer = 1;
-  const markers = { shell: false, sidebar: false, main: false, applicationMenu: false };
+  const markers = { shell: false, modernShell: false, sidebar: false, main: false, applicationMenu: false };
   const context = {
     window: { installs: [] },
     document: {
       documentElement: { dataset: {} },
       body: {},
       querySelector(selector) {
+        if (selector === "main[data-app-shell-main-surface]") return markers.modernShell ? {} : null;
         if (selector === "main.main-surface") return markers.shell ? {} : null;
         if (selector === "main") return markers.main ? {} : null;
         if (selector === '[role="main"]') return null;
@@ -65,6 +66,11 @@ legacyShell.markers.shell = true;
 legacyShell.markers.sidebar = true;
 legacyShell.observers[0].callback([]);
 assert.deepEqual(legacyShell.context.window.installs, ["legacy"], "The previous Codex shell markers must remain supported.");
+
+const modern = createFixture();
+modern.markers.modernShell = true;
+vm.runInNewContext(earlyPayloadFor('window.installs.push("modern")', "modern"), modern.context);
+assert.deepEqual(modern.context.window.installs, ["modern"], "Current Codex surface must install with a collapsed sidebar.");
 
 const generations = createFixture();
 vm.runInNewContext(earlyPayloadFor('window.installs.push("old")', "old"), generations.context);

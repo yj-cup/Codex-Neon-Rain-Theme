@@ -22,6 +22,10 @@ assert.doesNotMatch(
 );
 
 assert.match(css, /\[class\*="_ApplicationMenuTopBar_"\]/, "The skin must support the newer Codex application menu class.");
+assert.match(css, /\[class\*="_MainContentSurface_"\]/, "The skin must clear the current Codex opaque route surface.");
+assert.match(css, /var\(--dream-surface-raised\) 70%, var\(--dream-text\)/, "The composer must use a lifted glass tint.");
+assert.match(css, /backdrop-filter: blur\(8px\) saturate\(1\.05\) brightness\(1\.15\)/, "The composer must show the wallpaper through the glass.");
+assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector must match the current Codex layout class.");
 assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
 assert.doesNotMatch(
@@ -56,6 +60,8 @@ assert.match(
 
 function createFixture({
   shellPresent,
+  modernShell = false,
+  hiddenShellBeforeVisible = false,
   mainPresent = shellPresent,
   sidebarPresent = shellPresent,
   staleSkin = false,
@@ -129,15 +135,29 @@ function createFixture({
   const shellClasses = new Set();
   const shellMain = {
     classList: makeClassList(shellClasses),
+    querySelectorAll(selector) {
+      return selector === '[role="main"]' && hasMain ? [routeMain] : [];
+    },
     getBoundingClientRect() {
       return { left: 290, top: 36, width: 990, height: 784 };
     },
   };
   const routeClasses = new Set();
+  const hiddenShellClasses = new Set();
+  const hiddenRouteClasses = new Set();
+  const hiddenRoute = { classList: makeClassList(hiddenRouteClasses) };
+  const hiddenShell = {
+    classList: makeClassList(hiddenShellClasses),
+    getBoundingClientRect() { return { width: 0, height: 0 }; },
+    querySelectorAll(selector) { return selector === '[role="main"]' ? [hiddenRoute] : []; },
+  };
   const utilityClasses = new Set();
   const utilityNode = { classList: makeClassList(utilityClasses) };
   const routeMain = {
     classList: makeClassList(routeClasses),
+    querySelector(selector) {
+      return selector === '[data-testid="home-icon"]' && homePresent ? {} : null;
+    },
     querySelectorAll(selector) {
       if (selector === '[class*="_homeUtilityBar_"]' && utilityPresent) return [utilityNode];
       return [];
@@ -187,7 +207,8 @@ function createFixture({
     createElement,
     getElementById(id) { return nodes.get(id) ?? null; },
     querySelector(selector) {
-      if (selector === "main.main-surface") return hasMain ? shellMain : null;
+      if (selector === "main[data-app-shell-main-surface]") return modernShell && hasMain ? shellMain : null;
+      if (selector === "main.main-surface") return !modernShell && hasMain ? shellMain : null;
       if (selector === "main") return hasMain ? shellMain : null;
       if (selector === "aside.app-shell-left-panel") return hasSidebar ? {} : null;
       if (selector === '[role="main"]:has([data-testid="home-icon"])') {
@@ -197,7 +218,12 @@ function createFixture({
       return null;
     },
     querySelectorAll(selector) {
-      if (selector === '[role="main"]') return hasMain ? [routeMain] : [];
+      if (selector === 'main[data-app-shell-main-surface], main.main-surface') {
+        return hasMain ? (hiddenShellBeforeVisible ? [hiddenShell, shellMain] : [shellMain]) : [];
+      }
+      if (selector === '[role="main"]') {
+        return hasMain ? (hiddenShellBeforeVisible ? [hiddenRoute, routeMain] : [routeMain]) : [];
+      }
       if (selector === ".dream-task") return routeClasses.has("dream-task") ? [routeMain] : [];
       if (selector === ".dream-shell-main") return shellClasses.has("dream-shell-main") ? [shellMain] : [];
       if (selector === ".dream-home-utility") {
@@ -265,6 +291,7 @@ function createFixture({
     rootStyles,
     revokedUrls,
     shellClasses,
+    hiddenShellClasses,
     routeClasses,
     utilityClasses,
     setShellPresent(value) {
@@ -275,6 +302,19 @@ function createFixture({
     setMainPresent(value) { hasMain = value; },
   };
 }
+
+const modernMain = createFixture({ shellPresent: true, modernShell: true, sidebarPresent: false });
+const modernResult = vm.runInNewContext(payload, modernMain.context);
+assert.equal(modernResult.installed, true);
+assert.equal(modernMain.shellClasses.has("dream-shell-main"), true);
+assert.equal(modernMain.rootClasses.has("codex-dream-skin"), true);
+
+const hiddenHome = createFixture({ shellPresent: true, modernShell: true, hiddenShellBeforeVisible: true });
+vm.runInNewContext(payload, hiddenHome.context);
+assert.equal(hiddenHome.shellClasses.has("dream-shell-main"), true,
+  "The visible task surface must receive the skin when a hidden home is mounted first.");
+assert.equal(hiddenHome.hiddenShellClasses.has("dream-shell-main"), false,
+  "The hidden home surface must not receive the skin.");
 
 const main = createFixture({ shellPresent: true });
 const mainResult = vm.runInNewContext(payload, main.context);
