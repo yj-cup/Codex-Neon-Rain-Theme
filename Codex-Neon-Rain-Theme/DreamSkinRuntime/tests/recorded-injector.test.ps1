@@ -20,6 +20,11 @@ try {
     port = 19336
     browserId = 'recorded-injector-test'
   }
+  # ConvertFrom-Json returns ISO timestamps as DateTime in current PowerShell.
+  $state.injectorStartedAt = [datetime]::Parse(
+    $state.injectorStartedAt,
+    [Globalization.CultureInfo]::InvariantCulture,
+    [Globalization.DateTimeStyles]::RoundtripKind)
   $mismatchRejected = $false
   try { $null = Stop-DreamSkinRecordedInjector -State $state } catch {
     if ($_.Exception.Message -notmatch 'identity does not match') { throw }

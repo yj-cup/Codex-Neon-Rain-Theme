@@ -781,7 +781,12 @@ function Stop-DreamSkinRecordedInjector {
       $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $browserPattern)
     }
     $startedAt = Get-DreamSkinProcessStartedAt -ProcessId $processId
-    $startMatches = -not $State.injectorStartedAt -or $startedAt -eq "$($State.injectorStartedAt)"
+    $recordedStartedAt = if ($State.injectorStartedAt -is [datetime]) {
+      $State.injectorStartedAt.ToUniversalTime().ToString('o')
+    } else {
+      "$($State.injectorStartedAt)"
+    }
+    $startMatches = -not $State.injectorStartedAt -or $startedAt -eq $recordedStartedAt
     $identityMatches = [bool]($isNodeExecutable -and $nodeMatches -and $injectorMatches -and $startMatches)
 
     if (-not $identityMatches) {

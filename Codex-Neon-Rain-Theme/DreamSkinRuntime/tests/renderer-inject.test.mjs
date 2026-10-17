@@ -26,6 +26,7 @@ assert.match(css, /\[class\*="_MainContentSurface_"\]/, "The skin must clear the
 assert.match(css, /var\(--dream-surface-raised\) 70%, var\(--dream-text\)/, "The composer must use a lifted glass tint.");
 assert.match(css, /backdrop-filter: blur\(8px\) saturate\(1\.05\) brightness\(1\.15\)/, "The composer must show the wallpaper through the glass.");
 assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector must match the current Codex layout class.");
+assert.match(css, /div\[data-sticky="true"\][^}]*::before/, "The skin must clear the current Codex sticky route header backing.");
 assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
 assert.doesNotMatch(
