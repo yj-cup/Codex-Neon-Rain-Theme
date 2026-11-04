@@ -115,18 +115,18 @@ html.codex-dream-skin main.dream-shell-main > header.app-header-tint {
 /* Wide art also reaches the application menu, which sits outside the main
    surface. Support both the older semantic class and newer CSS-module class. */
 html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"]) {
+  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) {
   color: var(--dream-text) !important;
-  background: color-mix(in oklab, var(--dream-sidebar) 90%, transparent) !important;
+  background: var(--dream-canvas) !important;
   border-bottom: 1px solid var(--dream-line-soft) !important;
   box-shadow: 0 1px 12px color-mix(in oklab, var(--dream-canvas) 72%, transparent) !important;
   backdrop-filter: blur(16px) saturate(.9) !important;
 }
 
 html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"]) button,
+  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) button,
 html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"]) svg {
+  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) svg {
   color: var(--dream-text) !important;
   text-shadow: 0 1px 2px color-mix(in oklab, var(--dream-canvas) 82%, transparent) !important;
 }
@@ -337,7 +337,8 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main.dream-home-shell
 
 /* Keep the current composer layout translucent over the wallpaper. */
 html.codex-dream-skin.dream-art-wide .composer-surface-chrome,
-html.codex-dream-skin.dream-art-wide [class*="_ComposerLayoutRoot_"] {
+html.codex-dream-skin.dream-art-wide [class*="_ComposerLayoutRoot_"],
+html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-composer-layout][data-composer-surface-variant] {
   color: var(--dream-text) !important;
   background: color-mix(in oklab,
     color-mix(in oklab, var(--dream-surface-raised) 70%, var(--dream-text)) 52%,
@@ -355,7 +356,9 @@ html.codex-dream-skin.dream-art-wide .composer-surface-chrome::before {
 }
 
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutBody_"] {
+  [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutBody_"],
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  [data-composer-layout][data-composer-surface-variant] > [data-composer-body] {
   background: transparent !important;
 }
 
@@ -407,7 +410,8 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main [class*="_MainContent
 }
 
 html.codex-dream-skin.dream-art-wide main.dream-shell-main .app-shell-main-content-top-fade,
-html.codex-dream-skin.dream-art-wide main.dream-shell-main [class*="_MainContentTopFade_"] {
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  :is([class*="_MainContentTopFade_"], [class*="MainContentTopFade-"][aria-hidden="true"]) {
   display: none !important;
   background: transparent !important;
 }
@@ -417,9 +421,11 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main
   background: transparent !important;
 }
 
-/* Newer Codex moves the decorative composer fade into a CSS module. */
+/* Clear the decorative footer paint while preserving its scroll spacing. */
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  [aria-hidden="true"][class~="pointer-events-none"][class~="from-surface"]:is([class~="bg-gradient-to-t"], [class*="_fade_"]) {
+  [aria-hidden="true"][class~="pointer-events-none"][class~="from-surface"]:is([class~="bg-gradient-to-t"], [class*="_fade_"]),
+html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-container
+  [aria-hidden="true"].sticky.bottom-0.pointer-events-none > [aria-hidden="true"].absolute.pointer-events-none.from-surface {
   background: transparent !important;
 }
 
