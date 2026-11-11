@@ -492,6 +492,18 @@ try {
       throw 'Accepted an inconsistent CDP page target.'
     }
   }
+  & {
+    function Get-DreamSkinPortListeners { param([int]$Port) return @() }
+    $candidate = [pscustomobject]@{ Executable = 'C:\Codex\ChatGPT.exe' }
+    if ($null -ne (Get-DreamSkinVerifiedCdpIdentity -Port 9335 -Codex $candidate)) {
+      throw 'Verification without diagnostics accepted a missing listener.'
+    }
+    $reason = $null
+    if ($null -ne (Get-DreamSkinVerifiedCdpIdentity -Port 9335 -Codex $candidate -FailureReason ([ref]$reason)) -or
+      $reason -notmatch 'No process was listening') {
+      throw 'Verification with diagnostics did not report the missing listener.'
+    }
+  }
   $watchCommand = '"C:\Program Files\nodejs\node.exe" "C:\Dream Skin\injector.mjs" --watch --port 9335 --browser-id browser-123'
   if (-not (Test-DreamSkinCommandLineToken -CommandLine $watchCommand -Token 'C:\Dream Skin\injector.mjs') -or
     (Test-DreamSkinCommandLineToken -CommandLine $watchCommand -Token 'Dream Skin\injector.mjs')) {

@@ -119,13 +119,21 @@ try {
     }
 
     $deadline = (Get-Date).AddSeconds(45)
-    $cdpIdentity = Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex
+    $cdpFailure = $null
+    $cdpIdentity = Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex -FailureReason ([ref]$cdpFailure)
     while ($null -eq $cdpIdentity) {
       if ((Get-Date) -ge $deadline) {
-        throw "Codex did not expose a verified loopback CDP endpoint on port $Port within 45 seconds."
+        $message = "Codex did not expose a verified loopback CDP endpoint on port $Port within 45 seconds. $cdpFailure"
+        try {
+          Write-DreamSkinUtf8FileAtomically -Path (Join-Path $StateRoot 'launch-error.log') `
+            -Content ("{0:o} Codex {1}: {2}`r`n" -f (Get-Date), $codex.Version, $message)
+        } catch {
+          Write-Warning 'Could not save the Dream Skin launch diagnostics.'
+        }
+        throw $message
       }
       Start-Sleep -Milliseconds 400
-      $cdpIdentity = Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex
+      $cdpIdentity = Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex -FailureReason ([ref]$cdpFailure)
     }
   } catch {
     $launchError = $_
