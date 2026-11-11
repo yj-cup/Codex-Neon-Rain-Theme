@@ -613,14 +613,21 @@ function Test-DreamSkinPortAvailable {
 }
 
 function Test-DreamSkinCodexPortOwner {
-  param([int]$Port, [Parameter(Mandatory = $true)][object]$Codex)
+  param([int]$Port, [Parameter(Mandatory = $true)][object]$Codex, [ref]$FailureReason)
   $listeners = Get-DreamSkinPortListeners -Port $Port
-  if ($listeners.Count -eq 0) { return $false }
+  if ($listeners.Count -eq 0) {
+    if ($null -ne $FailureReason) { $FailureReason.Value = 'No process was listening on the port.' }
+    return $false
+  }
   foreach ($listener in $listeners) {
-    if ($listener.LocalAddress -notin @('127.0.0.1', '::1')) { return $false }
+    if ($listener.LocalAddress -notin @('127.0.0.1', '::1')) {
+      if ($null -ne $FailureReason) { $FailureReason.Value = 'The port was listening on a non-loopback address.' }
+      return $false
+    }
     $process = Get-Process -Id ([int]$listener.OwningProcess) -ErrorAction SilentlyContinue
     $processPath = if ($process) { $process.Path } else { $null }
     if (-not $processPath -or -not (Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable)) {
+      if ($null -ne $FailureReason) { $FailureReason.Value = 'The listener was not owned by the verified Codex executable.' }
       return $false
     }
   }
@@ -628,13 +635,25 @@ function Test-DreamSkinCodexPortOwner {
 }
 
 function Get-DreamSkinVerifiedCdpIdentity {
-  param([int]$Port, [Parameter(Mandatory = $true)][object]$Codex)
-  if (-not (Test-DreamSkinCodexPortOwner -Port $Port -Codex $Codex)) { return $null }
+  param([int]$Port, [Parameter(Mandatory = $true)][object]$Codex, [ref]$FailureReason)
+  $ownerArgs = @{ Port = $Port; Codex = $Codex }
+  # Windows PowerShell rejects an explicit null for a [ref] parameter.
+  if ($null -ne $FailureReason) {
+    $FailureReason.Value = $null
+    $ownerArgs.FailureReason = $FailureReason
+  }
+  if (-not (Test-DreamSkinCodexPortOwner @ownerArgs)) { return $null }
   $browser = Get-DreamSkinCdpBrowserIdentity -Port $Port
-  if ($null -eq $browser) { return $null }
+  if ($null -eq $browser) {
+    if ($null -ne $FailureReason) { $FailureReason.Value = 'Codex owned the port, but /json/version did not return a valid browser identity.' }
+    return $null
+  }
   $targets = Get-DreamSkinCdpTargets -Port $Port
-  if ($targets.Count -eq 0) { return $null }
-  if (-not (Test-DreamSkinCodexPortOwner -Port $Port -Codex $Codex)) { return $null }
+  if ($targets.Count -eq 0) {
+    if ($null -ne $FailureReason) { $FailureReason.Value = 'The browser responded, but /json/list did not return a verified Codex page.' }
+    return $null
+  }
+  if (-not (Test-DreamSkinCodexPortOwner @ownerArgs)) { return $null }
   return [pscustomobject]@{
     BrowserId = $browser.BrowserId
     BrowserWebSocketDebuggerUrl = $browser.WebSocketDebuggerUrl
