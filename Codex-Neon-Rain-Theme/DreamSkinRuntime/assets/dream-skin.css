@@ -78,12 +78,15 @@ html.codex-dream-skin aside.app-shell-left-panel button {
   transition: background-color 180ms cubic-bezier(.22, 1, .36, 1), color 180ms cubic-bezier(.22, 1, .36, 1) !important;
 }
 
-html.codex-dream-skin aside.app-shell-left-panel button:hover {
+/* Codex marks both the thread row and its title button as current. Paint
+   sidebar highlights on the row so the title keeps its native focus ring. */
+html.codex-dream-skin aside.app-shell-left-panel
+  button:hover:not(:where([data-app-action-sidebar-thread-row] [data-interactive-row-button])) {
   background: var(--dream-accent-soft) !important;
 }
 
-html.codex-dream-skin aside.app-shell-left-panel [class~="bg-token-list-hover-background"],
-html.codex-dream-skin aside.app-shell-left-panel [aria-current="page"] {
+html.codex-dream-skin aside.app-shell-left-panel
+  :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where([data-app-action-sidebar-thread-row] [data-interactive-row-button])) {
   color: var(--dream-text) !important;
   background: var(--dream-accent-hover) !important;
   box-shadow: inset 0 0 0 1px var(--dream-line-soft) !important;
@@ -112,8 +115,10 @@ html.codex-dream-skin main.dream-shell-main > header.app-header-tint {
   backdrop-filter: blur(12px) saturate(1.05) !important;
 }
 
-/* Wide art also reaches the application menu, which sits outside the main
-   surface. Support both the older semantic class and newer CSS-module class. */
+/* The application menu sits outside the main surface. Newer builds use the
+   titlebar tint utility in place of a dedicated menu class. */
+html.codex-dream-skin.dream-theme-dark
+  [data-app-shell-frame="true"][data-app-shell-application-menu-bar="true"] > .h-toolbar-sm[class*="--codex-titlebar-tint"],
 html.codex-dream-skin.dream-theme-dark
   :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) {
   color: var(--dream-text) !important;
@@ -124,9 +129,9 @@ html.codex-dream-skin.dream-theme-dark
 }
 
 html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) button,
+  [data-app-shell-frame="true"][data-app-shell-application-menu-bar="true"] > .h-toolbar-sm[class*="--codex-titlebar-tint"] :is(button, svg),
 html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) svg {
+  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) :is(button, svg) {
   color: var(--dream-text) !important;
   text-shadow: 0 1px 2px color-mix(in oklab, var(--dream-canvas) 82%, transparent) !important;
 }
@@ -257,6 +262,15 @@ html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
   background-attachment: fixed !important;
 }
 
+/* The frame tint and the backing sit behind the main surface, which already
+   provides its own readability tint over the shared wallpaper. */
+html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)
+  :is([data-app-shell-frame][data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"][aria-hidden="true"]),
+html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))
+  :is([data-app-shell-frame][data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"][aria-hidden="true"]) {
+  background: transparent !important;
+}
+
 html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)
   aside.app-shell-left-panel,
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))
@@ -277,6 +291,17 @@ html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
     var(--dream-task-immersive-edge)) !important;
 }
 
+/* Tint the conversation column independently of the icon rail and main pane. */
+html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)
+  aside.app-shell-left-panel [data-sidebar-navigation-root="true"],
+html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))
+  aside.app-shell-left-panel [data-sidebar-navigation-root="true"] {
+  background: linear-gradient(160deg,
+    color-mix(in oklab, var(--dream-surface-raised) 48%, transparent),
+    color-mix(in oklab, var(--dream-sidebar) 62%, transparent)) !important;
+  box-shadow: inset -1px 0 var(--dream-line-soft) !important;
+}
+
 html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)
   aside.app-shell-left-panel::after,
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))
@@ -292,6 +317,8 @@ html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
     var(--dream-immersive-far)) !important;
   border: 0 !important;
   border-radius: 0 !important;
+  /* Overflow still clips the shell; clip-path would isolate the composer blur. */
+  clip-path: none !important;
   box-shadow: none !important;
 }
 
@@ -362,24 +389,30 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main
   background: transparent !important;
 }
 
+/* With attachments, Work draws a separate solid strip behind the controls. */
+html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-chatgpt-composer]
+  [data-composer-body]:has(> [data-visible-attachments])
+  [data-composer-rows="stacked"] > [data-composer-trailing-controls="true"][class~="bg-(--composer-layout-surface-background)"] {
+  background-color: transparent !important;
+}
+
 /* Current Codex paints an opaque, pointer-free backing behind the composer. */
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
   .thread-scroll-container [aria-hidden="true"][class~="pointer-events-none"][class~="absolute"][class~="bottom-0"][class~="bg-surface"] {
   background: transparent !important;
 }
 
-/* Route headers also appear without search fields, for example in Library Trash.
-   Identify the current collapsible header by its own attributes, and keep the
-   older sticky search wrapper supported without changing cards or hover states. */
+/* The Library can omit its search field and Space can omit scroll collapse.
+   Match either native header marker and retain the older sticky search wrapper. */
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
   main.dream-shell-main:not(.dream-home-shell)
-  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"][data-scroll-collapse]),
+  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"]:is([data-scroll-collapse], [data-expand-search="true"])),
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
   main.dream-shell-main:not(.dream-home-shell)
-  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"][data-scroll-collapse])::before,
+  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"]:is([data-scroll-collapse], [data-expand-search="true"]))::before,
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner)
   main.dream-shell-main:not(.dream-home-shell)
-  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"][data-scroll-collapse])::after {
+  :is(div.sticky:has(input[type="text"]), div[data-sticky="true"]:is([data-scroll-collapse], [data-expand-search="true"]))::after {
   background: transparent !important;
 }
 
@@ -411,7 +444,9 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main [class*="_MainContent
 
 html.codex-dream-skin.dream-art-wide main.dream-shell-main .app-shell-main-content-top-fade,
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  :is([class*="_MainContentTopFade_"], [class*="MainContentTopFade-"][aria-hidden="true"]) {
+  :is([class*="_MainContentTopFade_"], [class*="MainContentTopFade-"][aria-hidden="true"]),
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  [aria-hidden="true"].pointer-events-none[class*="--app-shell-content-fade-height"] {
   display: none !important;
   background: transparent !important;
 }
@@ -426,6 +461,14 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main
   [aria-hidden="true"][class~="pointer-events-none"][class~="from-surface"]:is([class~="bg-gradient-to-t"], [class*="_fade_"]),
 html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-container
   [aria-hidden="true"].sticky.bottom-0.pointer-events-none > [aria-hidden="true"].absolute.pointer-events-none.from-surface {
+  background: transparent !important;
+}
+
+/* The floating footer paints behind the already translucent composer. */
+html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-container
+  > .pointer-events-none.absolute[class*="footer-"]::before,
+html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-container
+  > .pointer-events-none.absolute[class*="footer-"]::after {
   background: transparent !important;
 }
 
