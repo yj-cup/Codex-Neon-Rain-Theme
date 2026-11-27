@@ -85,7 +85,7 @@ try {
   if ($portOwnedByCodex -and -not $codexRunning) {
     throw 'A Codex-owned listener exists without a manageable Codex process; state was preserved.'
   }
-  if ($null -ne $state -and $null -eq $codex -and -not (Test-DreamSkinPortAvailable -Port $Port)) {
+  if ($null -ne $state -and $null -eq $codex -and (Get-DreamSkinPortListeners -Port $Port).Count -gt 0) {
     throw "Port $Port is still active, but Codex ownership cannot be verified. State and configuration were preserved."
   }
 
@@ -120,7 +120,7 @@ try {
     Stop-DreamSkinTrayProcess
     if ($shouldCloseCodex) {
       Stop-DreamSkinCodex -Codex $codex -AllowForce:$forceAuthorized
-      if ($portOwnedByCodex -and -not (Wait-DreamSkinPortAvailable -Port $Port -TimeoutSeconds 5)) {
+      if ($portOwnedByCodex -and -not (Wait-DreamSkinPortListenerClosed -Port $Port -TimeoutSeconds 5)) {
         throw "Port $Port is still listening after Codex closed; state was preserved for inspection."
       }
     }

@@ -105,9 +105,16 @@ try {
   $launchedWithCdp = $false
   try {
     if ($null -eq (Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex)) {
-      if (-not (Test-DreamSkinPortAvailable -Port $Port)) {
-        if ($PortExplicit) { throw "Port $Port is already occupied by an unverified listener. Choose another port." }
-        $Port = Select-DreamSkinPort -PreferredPort $Port
+      if ($PortExplicit) {
+        if (-not (Test-DreamSkinPortAvailable -Port $Port)) {
+          throw "Loopback port $Port is unavailable for CDP. Choose another port."
+        }
+      } else {
+        $availablePort = Select-DreamSkinPort -PreferredPort $Port
+        if ($availablePort -ne $Port) {
+          Write-Warning "Loopback port $Port is unavailable; trying port $availablePort."
+        }
+        $Port = $availablePort
       }
       $arguments = @('--remote-debugging-address=127.0.0.1', "--remote-debugging-port=$Port")
       if ($ProfilePath) {

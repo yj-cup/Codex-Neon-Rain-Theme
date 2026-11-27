@@ -504,6 +504,28 @@ try {
       throw 'Verification with diagnostics did not report the missing listener.'
     }
   }
+  $boundSocket = [System.Net.Sockets.Socket]::new([System.Net.Sockets.AddressFamily]::InterNetwork,
+    [System.Net.Sockets.SocketType]::Stream, [System.Net.Sockets.ProtocolType]::Tcp)
+  try {
+    $boundSocket.ExclusiveAddressUse = $true
+    $boundSocket.Bind([System.Net.IPEndPoint]::new([System.Net.IPAddress]::Loopback, 0))
+    $boundPort = $boundSocket.LocalEndPoint.Port
+    if ((Get-DreamSkinPortListeners -Port $boundPort).Count -ne 0) {
+      throw 'The bound socket fixture unexpectedly has a listener.'
+    }
+    if (Test-DreamSkinPortAvailable -Port $boundPort) {
+      throw 'CDP port selection accepted a port bound by a socket with no listener.'
+    }
+    $selectedPort = Select-DreamSkinPort -PreferredPort $boundPort
+    if ($selectedPort -le $boundPort -or -not (Test-DreamSkinPortAvailable -Port $selectedPort)) {
+      throw 'CDP port selection did not switch to a bindable port.'
+    }
+    if (-not (Wait-DreamSkinPortListenerClosed -Port $boundPort -TimeoutSeconds 0)) {
+      throw 'Restore treated a bound socket with no listener as an active CDP listener.'
+    }
+  } finally {
+    $boundSocket.Dispose()
+  }
   $watchCommand = '"C:\Program Files\nodejs\node.exe" "C:\Dream Skin\injector.mjs" --watch --port 9335 --browser-id browser-123'
   if (-not (Test-DreamSkinCommandLineToken -CommandLine $watchCommand -Token 'C:\Dream Skin\injector.mjs') -or
     (Test-DreamSkinCommandLineToken -CommandLine $watchCommand -Token 'Dream Skin\injector.mjs')) {
