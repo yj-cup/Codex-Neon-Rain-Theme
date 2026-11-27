@@ -609,7 +609,19 @@ function Get-DreamSkinPortListeners {
 
 function Test-DreamSkinPortAvailable {
   param([int]$Port)
-  return (Get-DreamSkinPortListeners -Port $Port).Count -eq 0
+  if ((Get-DreamSkinPortListeners -Port $Port).Count -gt 0) { return $false }
+
+  # Windows can deny a bind to a port that has no listening socket.
+  $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+  try {
+    $probe.ExclusiveAddressUse = $true
+    $probe.Start()
+    return $true
+  } catch [System.Net.Sockets.SocketException] {
+    return $false
+  } finally {
+    $probe.Stop()
+  }
 }
 
 function Test-DreamSkinCodexPortOwner {
@@ -675,11 +687,11 @@ function Select-DreamSkinPort {
   throw "No free loopback port was found between $PreferredPort and $([Math]::Min(65535, $PreferredPort + 100))."
 }
 
-function Wait-DreamSkinPortAvailable {
+function Wait-DreamSkinPortListenerClosed {
   param([int]$Port, [int]$TimeoutSeconds = 5)
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   do {
-    if (Test-DreamSkinPortAvailable -Port $Port) { return $true }
+    if ((Get-DreamSkinPortListeners -Port $Port).Count -eq 0) { return $true }
     Start-Sleep -Milliseconds 200
   } while ((Get-Date) -lt $deadline)
   return $false
