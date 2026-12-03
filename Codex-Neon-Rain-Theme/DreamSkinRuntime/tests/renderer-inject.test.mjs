@@ -29,6 +29,36 @@ assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector m
 assert.match(css, /div\[data-sticky="true"\][^}]*::before/, "The skin must clear the current Codex sticky route header backing.");
 assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
+assert.match(
+  css,
+  /main\.dream-shell-main\s+\.messaging-root\.messaging-embedded:not\(\[data-floating\]\):has\(> \.workspace > main\.thread-pane\)\s*\{\s*&,[^{}]+\.messaging-embedded:not\(\[data-floating\]\) > \.thread-pane[^{}]*\{[^}]*background: transparent/,
+  "The wallpaper must show through the embedded Dot conversation without styling floating chats.",
+);
+
+assert.match(
+  css,
+  /\[data-app-shell-main-content-layout\]:has\([^{}]+> \.workspace > main\.thread-pane\)\s*\{\s*&\s+\[aria-hidden="true"\]\.pointer-events-none\[class\*="--app-shell-content-fade,"\]\s*\{\s*background-image: none/,
+  "The wallpaper must pass behind Dot's toolbar without the native content fade.",
+);
+
+assert.match(
+  css,
+  /\[class~="group\/orbit-profile"\][^{}]+\[class~="before:mask-content-safe-area"\]::before\s*\{[^}]*background-color: transparent/,
+  "The native Dot avatar halo must leave the wallpaper visible.",
+);
+
+assert.match(
+  css,
+  /\.conversation-footer \[data-codex-composer-root\]\s+\[aria-hidden="true"\]\.pointer-events-none\.from-surface\.via-surface\s*\{[^}]*background-image: none/,
+  "The Dot composer must blur the wallpaper rather than its opaque transcript backing.",
+);
+
+assert.match(
+  css,
+  /\.conversation-footer \[data-composer-layout\]\[data-composer-surface-variant\][^{]*\{[^}]*--composer-layout-surface-fill: var\(--dream-immersive-composer\)[^}]*backdrop-filter: blur\(8px\)/,
+  "The Dot composer must use the shared glass tint and blur its backdrop.",
+);
+
 assert.doesNotMatch(
   css,
   /\.dream-home\s+\[data-testid=["']home-icon["']\]\s*\{[^}]*\bdisplay\s*:\s*none/i,
