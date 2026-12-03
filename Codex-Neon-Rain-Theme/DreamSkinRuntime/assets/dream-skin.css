@@ -21,7 +21,9 @@
   --dream-immersive-far: color-mix(in oklab, var(--dream-surface) 12%, transparent);
   --dream-immersive-sidebar: color-mix(in oklab, var(--dream-sidebar) 38%, transparent);
   --dream-task-immersive-sidebar: color-mix(in oklab, var(--dream-sidebar) 42%, transparent);
-  --dream-immersive-composer: color-mix(in oklab, var(--dream-surface-raised) 76%, var(--dream-accent) 4%);
+  --dream-immersive-composer: color-mix(in oklab,
+    color-mix(in oklab, var(--dream-surface-raised) 70%, var(--dream-text)) 52%,
+    transparent);
   --dream-immersive-line: color-mix(in oklab, var(--dream-line) 76%, transparent);
   --dream-task-immersive-edge: color-mix(in oklab, var(--dream-surface) 42%, transparent);
   --dream-task-immersive-mid: color-mix(in oklab, var(--dream-surface) 32%, transparent);
@@ -48,7 +50,6 @@
   --dream-immersive-far: color-mix(in oklab, var(--dream-surface) 10%, transparent);
   --dream-immersive-sidebar: color-mix(in oklab, var(--dream-sidebar) 35%, transparent);
   --dream-task-immersive-sidebar: color-mix(in oklab, var(--dream-sidebar) 40%, transparent);
-  --dream-immersive-composer: color-mix(in oklab, var(--dream-surface-raised) 88%, var(--dream-accent) 5%);
   --dream-immersive-line: color-mix(in oklab, var(--dream-line) 82%, transparent);
   --dream-task-immersive-edge: color-mix(in oklab, var(--dream-surface) 20%, transparent);
   --dream-task-immersive-mid: color-mix(in oklab, var(--dream-surface) 14%, transparent);
@@ -367,9 +368,7 @@ html.codex-dream-skin.dream-art-wide .composer-surface-chrome,
 html.codex-dream-skin.dream-art-wide [class*="_ComposerLayoutRoot_"],
 html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-composer-layout][data-composer-surface-variant] {
   color: var(--dream-text) !important;
-  background: color-mix(in oklab,
-    color-mix(in oklab, var(--dream-surface-raised) 70%, var(--dream-text)) 52%,
-    transparent) !important;
+  background: var(--dream-immersive-composer) !important;
   border: 0 !important;
   border-radius: 22px !important;
   overflow: hidden !important;
@@ -470,6 +469,59 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-contai
 html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-container
   > .pointer-events-none.absolute[class*="footer-"]::after {
   background: transparent !important;
+}
+
+/* Dot's title bar paints its fade and avatar halo outside the message list. */
+html.codex-dream-skin main.dream-shell-main
+  [data-app-shell-main-content-layout]:has(.messaging-root.messaging-embedded:not([data-floating]) > .workspace > main.thread-pane) {
+  & [aria-hidden="true"].pointer-events-none[class*="--app-shell-content-fade,"] {
+    background-image: none !important;
+  }
+
+  & [class~="group/orbit-profile"]:has([data-orbit-profile-trigger])
+    [class~="before:mask-content-safe-area"]::before {
+    background-color: transparent !important;
+  }
+}
+
+/* Dot paints an embedded message list and a separate footer in its thread pane. */
+html.codex-dream-skin main.dream-shell-main
+  .messaging-root.messaging-embedded:not([data-floating]):has(> .workspace > main.thread-pane) {
+  &,
+  & > .workspace > main.thread-pane,
+  & .messaging-embedded:not([data-floating]),
+  & .messaging-embedded:not([data-floating]) > .thread-pane,
+  & .conversation-footer :is(.composer-disclaimer, .typing-indicator) {
+    background: transparent !important;
+  }
+
+  & .messaging-root.messaging-embedded:not([data-floating]) {
+    --messaging-outgoing-background: var(--dream-accent-soft) !important;
+    --messaging-outgoing-foreground: var(--dream-text) !important;
+  }
+
+  & .messaging-embedded:not([data-floating]) .message-row:not(.self, .assistant)
+    :is(.incoming-message-surface, .message-bubble):not(:has([data-orbit-message-parts])) {
+    background-color: color-mix(in oklab, var(--dream-surface-raised) 88%, transparent);
+    color: var(--dream-text);
+  }
+
+  & .conversation-footer .composer-wrap {
+    border-bottom-color: transparent;
+  }
+
+  & .conversation-footer [data-codex-composer-root]
+    [aria-hidden="true"].pointer-events-none.from-surface.via-surface {
+    background-image: none !important;
+  }
+
+  /* Dot's composer layout is itself the surface in the current renderer. */
+  & .conversation-footer [data-composer-layout][data-composer-surface-variant]:not([data-composer-surface-variant="inline"]) {
+    --composer-layout-surface-background: var(--dream-immersive-composer) !important;
+    --composer-layout-surface-fill: var(--dream-immersive-composer) !important;
+    background: var(--composer-layout-surface-fill) !important;
+    backdrop-filter: blur(8px) saturate(1.05) brightness(1.15) !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
