@@ -29,6 +29,19 @@ assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector m
 assert.match(css, /div\[data-sticky="true"\][^}]*::before/, "The skin must clear the current Codex sticky route header backing.");
 assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
+const nativeSidebarHighlight =
+  /:is\(\[data-sidebar-nav-list\] \*, \[data-pinned-content-tab-drop-target\] \*\):not\(\[data-sidebar-project-kind\] \*\)/;
+assert.match(
+  css.match(/button:hover:not\([^{}]+/)?.[0] ?? "",
+  nativeSidebarHighlight,
+  "Navigation and pinned rows must keep native hover styling without affecting project rows.",
+);
+assert.match(
+  css.match(/\[class~="bg-token-list-hover-background"\][^{}]+/)?.[0] ?? "",
+  nativeSidebarHighlight,
+  "Navigation and pinned rows must also keep native selection styling.",
+);
+
 assert.match(
   css,
   /main\.dream-shell-main\s+\.messaging-root\.messaging-embedded:not\(\[data-floating\]\):has\(> \.workspace > main\.thread-pane\)\s*\{\s*&,[^{}]+\.messaging-embedded:not\(\[data-floating\]\) > \.thread-pane[^{}]*\{[^}]*background: transparent/,
@@ -37,8 +50,8 @@ assert.match(
 
 assert.match(
   css,
-  /\[data-app-shell-main-content-layout\]:has\([^{}]+> \.workspace > main\.thread-pane\)\s*\{\s*&\s+\[aria-hidden="true"\]\.pointer-events-none\[class\*="--app-shell-content-fade,"\]\s*\{\s*background-image: none/,
-  "The wallpaper must pass behind Dot's toolbar without the native content fade.",
+  /\[data-app-shell-workspace-layout\]:has\([^{}]+> \.workspace > main\.thread-pane\)\s*\{\s*&\s+\[aria-hidden="true"\]\.pointer-events-none\[class\*="--app-shell-content-fade,"\]\s*\{\s*background-image: none/,
+  "The wallpaper must pass behind Dot's toolbar across both app shell layouts.",
 );
 
 assert.match(
