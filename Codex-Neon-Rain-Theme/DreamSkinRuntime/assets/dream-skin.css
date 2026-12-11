@@ -91,6 +91,7 @@ html.codex-dream-skin aside.app-shell-left-panel
 html.codex-dream-skin aside.app-shell-left-panel
   :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where(
     :is([data-sidebar-nav-list] *, [data-pinned-content-tab-drop-target] *):not([data-sidebar-project-kind] *),
+    [data-app-action-sidebar-thread-row],
     [data-app-action-sidebar-thread-row] [data-interactive-row-button]
   )) {
   color: var(--dream-text) !important;

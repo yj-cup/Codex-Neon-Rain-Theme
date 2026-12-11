@@ -36,10 +36,16 @@ assert.match(
   nativeSidebarHighlight,
   "Navigation and pinned rows must keep native hover styling without affecting project rows.",
 );
+const sidebarSelection = css.match(/\[class~="bg-token-list-hover-background"\][^{}]+/)?.[0] ?? "";
 assert.match(
-  css.match(/\[class~="bg-token-list-hover-background"\][^{}]+/)?.[0] ?? "",
+  sidebarSelection,
   nativeSidebarHighlight,
   "Navigation and pinned rows must also keep native selection styling.",
+);
+assert.match(
+  sidebarSelection,
+  /\[data-app-action-sidebar-thread-row\]\s*,/,
+  "Selected conversation rows must use native selection styling even inside a project.",
 );
 
 assert.match(
