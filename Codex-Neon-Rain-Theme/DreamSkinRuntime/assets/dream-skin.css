@@ -79,15 +79,21 @@ html.codex-dream-skin aside.app-shell-left-panel button {
   transition: background-color 180ms cubic-bezier(.22, 1, .36, 1), color 180ms cubic-bezier(.22, 1, .36, 1) !important;
 }
 
-/* Codex marks both the thread row and its title button as current. Paint
-   sidebar highlights on the row so the title keeps its native focus ring. */
+/* Navigation and pinned rows already paint their own hover and selection. */
 html.codex-dream-skin aside.app-shell-left-panel
-  button:hover:not(:where([data-app-action-sidebar-thread-row] [data-interactive-row-button])) {
+  button:hover:not(:where(
+    :is([data-sidebar-nav-list] *, [data-pinned-content-tab-drop-target] *):not([data-sidebar-project-kind] *),
+    [data-app-action-sidebar-thread-row] [data-interactive-row-button]
+  )) {
   background: var(--dream-accent-soft) !important;
 }
 
 html.codex-dream-skin aside.app-shell-left-panel
-  :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where([data-app-action-sidebar-thread-row] [data-interactive-row-button])) {
+  :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where(
+    :is([data-sidebar-nav-list] *, [data-pinned-content-tab-drop-target] *):not([data-sidebar-project-kind] *),
+    [data-app-action-sidebar-thread-row],
+    [data-app-action-sidebar-thread-row] [data-interactive-row-button]
+  )) {
   color: var(--dream-text) !important;
   background: var(--dream-accent-hover) !important;
   box-shadow: inset 0 0 0 1px var(--dream-line-soft) !important;
@@ -473,7 +479,7 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main .thread-scroll-contai
 
 /* Dot's title bar paints its fade and avatar halo outside the message list. */
 html.codex-dream-skin main.dream-shell-main
-  [data-app-shell-main-content-layout]:has(.messaging-root.messaging-embedded:not([data-floating]) > .workspace > main.thread-pane) {
+  [data-app-shell-workspace-layout]:has(.messaging-root.messaging-embedded:not([data-floating]) > .workspace > main.thread-pane) {
   & [aria-hidden="true"].pointer-events-none[class*="--app-shell-content-fade,"] {
     background-image: none !important;
   }
