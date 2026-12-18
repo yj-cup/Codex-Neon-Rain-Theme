@@ -21,7 +21,11 @@ assert.doesNotMatch(
   "The skin must preserve Codex's native fixed header so the side-panel toggle remains reachable.",
 );
 
-assert.match(css, /\[class\*="_ApplicationMenuTopBar_"\]/, "The skin must support the newer Codex application menu class.");
+assert.match(css, /\[class\*="_ApplicationMenuTopBar_"\]/, "The skin must still support the legacy Codex application menu class.");
+const windowsMenu = css.split("}").find(rule => rule.includes('[class~="h-(--app-shell-application-menu-height)"]')) ?? "";
+assert.match(windowsMenu, /background:\s*var\(--dream-canvas\)/, "The Windows menu needs a dark background without h-toolbar-sm.");
+assert.match(windowsMenu, /:is\(button, svg\)[^{]*\{[^}]*text-shadow:/, "Menu controls must retain the theme's text shadow.");
+
 assert.match(css, /\[class\*="_MainContentSurface_"\]/, "The skin must clear the current Codex opaque route surface.");
 assert.match(css, /var\(--dream-surface-raised\) 70%, var\(--dream-text\)/, "The composer must use a lifted glass tint.");
 assert.match(css, /backdrop-filter: blur\(8px\) saturate\(1\.05\) brightness\(1\.15\)/, "The composer must show the wallpaper through the glass.");

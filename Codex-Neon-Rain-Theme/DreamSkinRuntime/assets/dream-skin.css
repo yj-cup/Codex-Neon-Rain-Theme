@@ -122,8 +122,10 @@ html.codex-dream-skin main.dream-shell-main > header.app-header-tint {
   backdrop-filter: blur(12px) saturate(1.05) !important;
 }
 
-/* The application menu sits outside the main surface. Newer builds use the
-   titlebar tint utility in place of a dedicated menu class. */
+/* The Windows menu sits outside main. Current builds use a dedicated
+   menu height instead of the shared h-toolbar-sm utility. */
+html.codex-dream-skin.dream-theme-dark
+  [data-app-shell-frame="true"][data-app-shell-application-menu-bar="true"] > [class~="h-(--app-shell-application-menu-height)"],
 html.codex-dream-skin.dream-theme-dark
   [data-app-shell-frame="true"][data-app-shell-application-menu-bar="true"] > .h-toolbar-sm[class*="--codex-titlebar-tint"],
 html.codex-dream-skin.dream-theme-dark
@@ -133,14 +135,11 @@ html.codex-dream-skin.dream-theme-dark
   border-bottom: 1px solid var(--dream-line-soft) !important;
   box-shadow: 0 1px 12px color-mix(in oklab, var(--dream-canvas) 72%, transparent) !important;
   backdrop-filter: blur(16px) saturate(.9) !important;
-}
 
-html.codex-dream-skin.dream-theme-dark
-  [data-app-shell-frame="true"][data-app-shell-application-menu-bar="true"] > .h-toolbar-sm[class*="--codex-titlebar-tint"] :is(button, svg),
-html.codex-dream-skin.dream-theme-dark
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) :is(button, svg) {
-  color: var(--dream-text) !important;
-  text-shadow: 0 1px 2px color-mix(in oklab, var(--dream-canvas) 82%, transparent) !important;
+  & :is(button, svg) {
+    color: var(--dream-text) !important;
+    text-shadow: 0 1px 2px color-mix(in oklab, var(--dream-canvas) 82%, transparent) !important;
+  }
 }
 
 #codex-dream-skin-chrome {
