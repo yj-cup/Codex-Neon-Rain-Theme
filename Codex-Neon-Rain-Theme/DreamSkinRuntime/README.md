@@ -12,7 +12,7 @@ Codex Dream Skin 通过本机回环 CDP 给官方 Codex Windows 桌面应用加�
 - Node.js 22 或更高版本，`node.exe` 可从 `PATH` 找到。
 - Windows PowerShell 5.1 或更高版本。
 
-安装脚本需要在 Codex 完全退出后运行。普通使用不需要管理员权限，也不需要接管 WindowsApps 目录。
+首次安装前请完全退出 Codex。后续更新运行时可以保持 Codex 打开。普通使用不需要管理员权限，也不需要接管 WindowsApps 目录。
 
 ## 安装
 
@@ -38,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-dream-
 
 ## 更新
 
-先退出 Dream Skin 托盘并关闭 Codex，再更新仓库（`git pull`，或重新下载最新源码），然后重新运行上面的安装命令。安装器会原子替换受管运行时并重建快捷方式；当前主题、已保存主题和导入图片不会被删除。
+退出 Dream Skin 托盘后，更新仓库并重新运行上面的安装命令。已有运行时、配置备份和有效安装标记时，安装器会原子替换运行时，保留当前主题、已保存主题、导入图片和 `config.toml`。默认安装还会重建快捷方式。应用主题时，如果当前会话缺少调试端口，启动器仍会询问是否重启。
 
 ## 启动与验证
 
@@ -130,7 +130,7 @@ Get-AppxPackage -Name OpenAI.Codex
 
 ### 安装器要求关闭 Codex
 
-关闭所有 Codex 窗口后再运行安装器。安装期间必须保持配置和应用状态稳定。
+首次安装或缺少原有安装记录时，安装器需要写入外观配置。请先保存工作并完全退出 Codex，再运行安装器。
 
 ### 杀毒软件报告旧版托盘快捷方式
 

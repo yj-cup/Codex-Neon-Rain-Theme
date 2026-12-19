@@ -12,7 +12,7 @@ Codex Dream Skin loads an external theme into the official Codex Windows desktop
 - Node.js 22 or newer, with `node.exe` available on `PATH`.
 - Windows PowerShell 5.1 or newer.
 
-Run the installer after Codex has fully exited. Normal use does not require administrator access or ownership changes under WindowsApps.
+Exit Codex before the first installation. Runtime updates can run while Codex is open. Normal use does not require administrator access or ownership changes under WindowsApps.
 
 ## Install
 
@@ -38,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-dream-
 
 ## Update
 
-Exit the Dream Skin tray and close Codex, update the checkout (`git pull`, or download the latest source again), then rerun the install command above. The installer atomically replaces the managed runtime and rebuilds its shortcuts without deleting the active theme, saved themes, or imported images.
+Exit the Dream Skin tray, update the checkout, then rerun the install command above. With an existing engine, configuration backup and valid appearance marker, the installer atomically replaces the runtime and preserves the themes, images and `config.toml`. The default installation also rebuilds shortcuts. Applying a theme may still prompt for a restart if the current session has no debugging port.
 
 ## Launch and verify
 
@@ -130,7 +130,7 @@ The scripts accept only a registered official Store package. They do not launch 
 
 ### The installer asks you to close Codex
 
-Close every Codex window and run the installer again. Installation requires stable app and configuration state.
+The first installation or a missing installation record requires a base theme write. Save your work, exit Codex and rerun the installer.
 
 ### Antivirus reports the old tray shortcut
 
