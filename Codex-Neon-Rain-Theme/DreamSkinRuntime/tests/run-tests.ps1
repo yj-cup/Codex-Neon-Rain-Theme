@@ -621,6 +621,18 @@ try {
     throw 'An invalid packaged-app application ID was accepted.'
   }
   $fakeManifest.Package.Applications.Application[1].Id = 'App'
+  $skydive = [pscustomobject]@{ Id = 'Skydive'; Executable = 'app/ChatGPT.exe'; Parameters = '--open-skydive' }
+  $originalApps = $fakeManifest.Package.Applications.Application
+  $fakeManifest.Package.Applications.Application = @($skydive) + $originalApps
+  $primaryInstall = ConvertTo-DreamSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest
+  if ($primaryInstall.AppUserModelId -cne 'OpenAI.Codex_test!App') {
+    throw 'The main ChatGPT entry must be selected when Skydive shares its executable.'
+  }
+  $fakeManifest.Package.Applications.Application = @($skydive)
+  if ($null -ne (ConvertTo-DreamSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest)) {
+    throw 'A parameterized Skydive entry was accepted without a main application.'
+  }
+  $fakeManifest.Package.Applications.Application = $originalApps
   $fakeManifest.Package.Applications.Application += [pscustomobject]@{ Id = 'Duplicate'; Executable = 'app\ChatGPT.exe' }
   if ($null -ne (ConvertTo-DreamSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest)) {
     throw 'An ambiguous packaged-app manifest was accepted.'

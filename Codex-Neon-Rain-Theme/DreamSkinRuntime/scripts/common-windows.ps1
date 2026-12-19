@@ -348,8 +348,10 @@ function ConvertTo-DreamSkinCodexInstall {
     if (-not $PSBoundParameters.ContainsKey('Manifest')) {
       $Manifest = Get-AppxPackageManifest -Package $Package -ErrorAction Stop
     }
+    # Skydive shares ChatGPT.exe but supplies --open-skydive in uap10:Parameters.
     $applications = @($Manifest.Package.Applications.Application | Where-Object {
-      "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe'
+      "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe' -and
+        [string]::IsNullOrWhiteSpace($_.Parameters)
     })
     if ($applications.Count -ne 1) { return $null }
     $applicationId = "$($applications[0].Id)"
