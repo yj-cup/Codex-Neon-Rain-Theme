@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Codex Amber Hour Theme
+title Codex Graphite Black Theme
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0.runtime\manager.ps1" -Action amber-hour
 set "THEME_EXIT=%ERRORLEVEL%"
 echo.
