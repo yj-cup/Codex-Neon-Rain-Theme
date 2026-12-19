@@ -784,6 +784,30 @@ function Initialize-DreamSkinThemeStore { throw 'Unexpected theme store write' }
   }
   $null = Use-DreamSkinSavedTheme -ThemeDirectory $savedTheme.Directory -StateRoot $themeStateRoot
 
+  # Exercise the media store without depending on FFmpeg or a bundled wallpaper.
+  $clip = Join-Path $temporaryRoot 'fixture.mp4'
+  [IO.File]::WriteAllBytes($clip, [byte[]](0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0))
+  $poster = Join-Path $Root 'assets\dream-reference.jpg'
+  $motion = Set-DreamSkinActiveTheme -ImagePath $poster -VideoPath $clip -Theme $null -StateRoot $themeStateRoot
+  $savedMotion = Save-DreamSkinCurrentTheme -Name 'Motion' -StateRoot $themeStateRoot
+  $still = Use-DreamSkinSavedTheme -ThemeDirectory $savedTheme.Directory -StateRoot $themeStateRoot
+  if ($still.VideoPath -or (Test-Path -LiteralPath $motion.VideoPath)) {
+    throw 'Switching to a static theme left the previous video active.'
+  }
+  $restoredMotion = Use-DreamSkinSavedTheme -ThemeDirectory $savedMotion.Directory -StateRoot $themeStateRoot
+  if ((Get-FileHash -LiteralPath $restoredMotion.VideoPath).Hash -cne (Get-FileHash -LiteralPath $clip).Hash) {
+    throw 'Saved wallpaper video did not survive a round trip.'
+  }
+  [IO.File]::WriteAllBytes($clip, [byte[]]::new(16))
+  $rejectedClip = $false
+  try {
+    $null = Set-DreamSkinActiveTheme -ImagePath $poster -VideoPath $clip -Theme $null -StateRoot $themeStateRoot
+  } catch { $rejectedClip = $true }
+  if (-not $rejectedClip -or (Read-DreamSkinTheme -ThemeDirectory $themePaths.Active).VideoPath -ne $restoredMotion.VideoPath) {
+    throw 'Invalid MP4 changed the active theme.'
+  }
+  $null = Use-DreamSkinSavedTheme -ThemeDirectory $savedTheme.Directory -StateRoot $themeStateRoot
+
   $outsideTheme = Join-Path $temporaryRoot 'outside-theme'
   New-Item -ItemType Directory -Path $outsideTheme | Out-Null
   Copy-Item -LiteralPath (Join-Path $Root 'assets\dream-reference.jpg') `

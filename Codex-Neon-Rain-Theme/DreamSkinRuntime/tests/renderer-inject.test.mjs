@@ -357,6 +357,55 @@ function createFixture({
   };
 }
 
+const motionFixture = createFixture({ shellPresent: true });
+const motionDocument = motionFixture.context.document;
+const listeners = new Map();
+const events = {
+  addEventListener(name, cb) { listeners.set(name, cb); },
+  removeEventListener(name) { listeners.delete(name); },
+};
+Object.assign(motionDocument, events);
+const motionPreference = { ...events, matches: false };
+motionFixture.context.window.matchMedia = () => motionPreference;
+const makeNode = motionDocument.createElement;
+motionDocument.createElement = tag => {
+  const node = makeNode(tag);
+  if (tag === "video") Object.assign(node, {
+    paused: true,
+    play() { this.paused = false; this.onplaying(); return Promise.resolve(); },
+    pause() { this.paused = true; },
+    removeAttribute(key) { delete this[key]; },
+    load() {},
+  });
+  return node;
+};
+const animated = buildPayload({ appearance: "dark", videoData: "data:video/mp4;base64,AA==" });
+vm.runInNewContext(animated, motionFixture.context);
+const player = motionFixture.nodes.get("codex-dream-skin-video");
+assert.ok(player.loop && player.muted && !player.paused && !player.hidden);
+motionDocument.hidden = true;
+listeners.get("visibilitychange")();
+assert.equal(player.paused, true);
+motionDocument.hidden = false;
+listeners.get("visibilitychange")();
+assert.equal(player.paused, false);
+motionPreference.matches = true;
+listeners.get("change")();
+assert.ok(player.paused && player.hidden);
+motionPreference.matches = false;
+listeners.get("change")();
+assert.ok(!player.paused && !player.hidden);
+vm.runInNewContext(payload, motionFixture.context);
+assert.ok(player.paused && !player.src && !motionFixture.nodes.has(player.id));
+assert.equal(listeners.size, 0);
+assert.equal(motionFixture.revokedUrls.length, 2);
+vm.runInNewContext(animated, motionFixture.context);
+motionFixture.nodes.get(player.id).onerror();
+motionFixture.context.window.__CODEX_DREAM_SKIN_STATE__.ensure();
+assert.ok(!motionFixture.nodes.has(player.id) && motionFixture.rootStyles.has("--dream-art"));
+motionFixture.context.window.__CODEX_DREAM_SKIN_STATE__.cleanup();
+assert.equal(listeners.size, 0);
+
 const modernMain = createFixture({ shellPresent: true, modernShell: true, sidebarPresent: false });
 const modernResult = vm.runInNewContext(payload, modernMain.context);
 assert.equal(modernResult.installed, true);

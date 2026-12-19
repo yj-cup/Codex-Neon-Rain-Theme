@@ -3,6 +3,7 @@
 }
 
 $script:DreamSkinMaxImageBytes = 16 * 1024 * 1024
+$script:DreamSkinMaxVideoBytes = 16 * 1024 * 1024
 
 function Assert-DreamSkinNoReparseComponents {
   param([Parameter(Mandatory = $true)][string]$Path)
@@ -89,6 +90,51 @@ function Assert-DreamSkinImageFile {
   }
 }
 
+function Assert-DreamSkinVideoFile {
+  param([Parameter(Mandatory = $true)][string]$Path)
+  $fullPath = [System.IO.Path]::GetFullPath($Path)
+  if ($fullPath -notmatch '^[a-z]:\\[^:]+\.mp4$') {
+    throw 'Theme video must be a local MP4 file.'
+  }
+  Assert-DreamSkinNoReparseComponents -Path $fullPath
+  $stream = [System.IO.File]::OpenRead($fullPath)
+  try {
+    if ($stream.Length -lt 16 -or $stream.Length -gt $script:DreamSkinMaxVideoBytes) {
+      throw 'Theme video must be a non-empty MP4 within the 16 MB limit.'
+    }
+    $header = [byte[]]::new(8)
+    if ($stream.Read($header, 0, 8) -ne 8 -or
+        [System.Text.Encoding]::ASCII.GetString($header, 4, 4) -cne 'ftyp') {
+      throw 'Theme video must start with an MP4 ftyp box.'
+    }
+    if ([System.BitConverter]::IsLittleEndian) { [array]::Reverse($header, 0, 4) }
+    $boxSize = [System.BitConverter]::ToUInt32($header, 0)
+    if ($boxSize -lt 16 -or $boxSize -gt $stream.Length) {
+      throw 'Invalid MP4 ftyp box size.'
+    }
+  } finally {
+    $stream.Dispose()
+  }
+}
+
+function Copy-DreamSkinVideo {
+  param(
+    [Parameter(Mandatory = $true)][string]$Source,
+    [Parameter(Mandatory = $true)][string]$Destination
+  )
+  Assert-DreamSkinVideoFile -Path $Source
+  Assert-DreamSkinNoReparseComponents -Path $Destination
+  $temporary = Join-Path (Split-Path -Parent $Destination) ('.dream-tmp-' + [guid]::NewGuid().ToString('N') + '.mp4')
+  Assert-DreamSkinNoReparseComponents -Path $temporary
+  try {
+    [System.IO.File]::Copy($Source, $temporary)
+    Assert-DreamSkinVideoFile -Path $temporary
+    [System.IO.File]::Move($temporary, $Destination)
+  } finally {
+    Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Get-DreamSkinThemePaths {
   param([string]$StateRoot = (Join-Path $env:LOCALAPPDATA 'CodexDreamSkin'))
   $fullRoot = [System.IO.Path]::GetFullPath($StateRoot)
@@ -161,10 +207,19 @@ function Read-DreamSkinTheme {
     throw 'Theme image must remain inside its theme directory and exist.'
   }
   Assert-DreamSkinImageFile -Path $imagePath -SkipImageMetadata:$SkipImageMetadata
+  $videoPath = $null
+  if ($null -ne $theme.video) {
+    if ($theme.video -isnot [string] -or $theme.video -notmatch '^[a-z0-9_-]+\.mp4$') {
+      throw 'Theme video must be an MP4 filename in the theme directory.'
+    }
+    $videoPath = Join-Path $directory $theme.video
+    Assert-DreamSkinVideoFile -Path $videoPath
+  }
   return [pscustomobject]@{
     Directory = $directory
     ThemePath = $themePath
     ImagePath = $imagePath
+    VideoPath = $videoPath
     Theme = $theme
   }
 }
@@ -271,7 +326,8 @@ function Set-DreamSkinActiveTheme {
     [Parameter(Mandatory = $true)][string]$ImagePath,
     [AllowNull()][object]$Theme,
     [string]$Name,
-    [string]$StateRoot = (Join-Path $env:LOCALAPPDATA 'CodexDreamSkin')
+    [string]$StateRoot = (Join-Path $env:LOCALAPPDATA 'CodexDreamSkin'),
+    [string]$VideoPath
   )
   $paths = Get-DreamSkinThemePaths -StateRoot $StateRoot
   Ensure-DreamSkinManagedDirectory -Path $paths.Root -Root $paths.Root
@@ -280,8 +336,9 @@ function Set-DreamSkinActiveTheme {
   $source = [System.IO.Path]::GetFullPath($ImagePath)
   Assert-DreamSkinImageFile -Path $source
   $extension = [System.IO.Path]::GetExtension($source).ToLowerInvariant()
-  $oldImage = $null
-  try { $oldImage = (Read-DreamSkinTheme -ThemeDirectory $paths.Active).ImagePath } catch {}
+  $previous = $null
+  try { $previous = Read-DreamSkinTheme -ThemeDirectory $paths.Active } catch {}
+  $oldImage = $previous.ImagePath
   if ($null -eq $Theme) {
     $Theme = [pscustomobject]@{
       id = 'custom'
@@ -290,9 +347,14 @@ function Set-DreamSkinActiveTheme {
       art = [pscustomobject]@{ focusX = $null; focusY = $null; safeArea = 'auto'; taskMode = 'auto' }
       palette = [pscustomobject]@{}
     }
+  } elseif ($null -ne $Theme.video -and -not $VideoPath) {
+    throw 'A video theme requires an explicit VideoPath.'
   }
   $imageName = New-DreamSkinThemeImageName -Extension $extension
   $target = Join-Path $paths.Active $imageName
+  $videoTarget = [System.IO.Path]::ChangeExtension($target, '.mp4')
+  $videoCopied = $false
+  $imageMoved = $false
   $temporary = Join-Path $paths.Active ('.dream-tmp-' + [guid]::NewGuid().ToString('N') + $extension)
   try {
     Assert-DreamSkinNoReparseComponents -Path $target
@@ -300,9 +362,15 @@ function Set-DreamSkinActiveTheme {
     Copy-Item -LiteralPath $source -Destination $temporary -Force
     Assert-DreamSkinNoReparseComponents -Path $temporary
     Assert-DreamSkinImageFile -Path $temporary
-    Move-Item -LiteralPath $temporary -Destination $target -Force
+    [System.IO.File]::Move($temporary, $target)
+    $imageMoved = $true
     Assert-DreamSkinNoReparseComponents -Path $target
     Assert-DreamSkinImageFile -Path $target
+    if ($VideoPath) {
+      Copy-DreamSkinVideo -Source ([System.IO.Path]::GetFullPath($VideoPath)) -Destination $videoTarget
+      $videoCopied = $true
+      $Theme | Add-Member -NotePropertyName video -NotePropertyValue ([System.IO.Path]::GetFileName($videoTarget)) -Force
+    }
     $Theme | Add-Member -NotePropertyName image -NotePropertyValue $imageName -Force
     if ($Name) { $Theme | Add-Member -NotePropertyName name -NotePropertyValue $Name -Force }
     if (-not $Theme.id) { $Theme | Add-Member -NotePropertyName id -NotePropertyValue 'custom' -Force }
@@ -315,12 +383,22 @@ function Set-DreamSkinActiveTheme {
       $Theme | Add-Member -NotePropertyName palette -NotePropertyValue ([pscustomobject]@{}) -Force
     }
     Write-DreamSkinTheme -ThemeDirectory $paths.Active -Theme $Theme
+  } catch {
+    if ($videoCopied) { Remove-Item -LiteralPath $videoTarget -Force -ErrorAction SilentlyContinue }
+    if ($imageMoved) { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }
+    throw
   } finally {
     Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
   }
   $sameImage = $oldImage -and ([System.IO.Path]::GetFullPath($oldImage) -ieq [System.IO.Path]::GetFullPath($target))
   if ($oldImage -and -not $sameImage -and
     (Test-DreamSkinThemePathWithin -Path $oldImage -Root $paths.Active)) {
+    # Delete only a managed companion of the old poster, never an arbitrary filename from JSON.
+    if ($previous.VideoPath -and $previous.VideoPath -ieq [System.IO.Path]::ChangeExtension($oldImage, '.mp4') -and
+        $previous.Theme.video -match '^art-\d{8}-\d{6}-\d{3}-[a-f\d]{8}\.mp4$' -and
+        (Test-DreamSkinThemePathWithin -Path $previous.VideoPath -Root $paths.Active)) {
+      Remove-Item -LiteralPath $previous.VideoPath -Force -ErrorAction SilentlyContinue
+    }
     Remove-Item -LiteralPath $oldImage -Force -ErrorAction SilentlyContinue
   }
   $imageArchive = Join-Path $paths.Images $imageName
@@ -358,6 +436,10 @@ function Save-DreamSkinCurrentTheme {
   $theme.id = $id
   $theme.name = $trimmed
   $theme.image = $imageName
+  if ($active.VideoPath) {
+    $theme.video = 'art.mp4'
+    Copy-DreamSkinVideo -Source $active.VideoPath -Destination (Join-Path $destination $theme.video)
+  }
   Write-DreamSkinTheme -ThemeDirectory $destination -Theme $theme
   return Read-DreamSkinTheme -ThemeDirectory $destination
 }
@@ -399,7 +481,7 @@ function Use-DreamSkinSavedTheme {
   }
   $saved = Read-DreamSkinTheme -ThemeDirectory $directory
   $theme = $saved.Theme | ConvertTo-Json -Depth 8 | ConvertFrom-Json
-  return Set-DreamSkinActiveTheme -ImagePath $saved.ImagePath -Theme $theme -StateRoot $StateRoot
+  return Set-DreamSkinActiveTheme -ImagePath $saved.ImagePath -VideoPath $saved.VideoPath -Theme $theme -StateRoot $StateRoot
 }
 
 function Set-DreamSkinPaused {

@@ -434,6 +434,10 @@ function normalizedText(value, name, fallback, maxLength = 120) {
   return value;
 }
 
+function sourceStamp(...stats) {
+  return stats.filter(Boolean).map(stat => `${stat.size}:${stat.mtimeMs}`).join(":");
+}
+
 async function loadTheme(themeDir) {
   const realThemeDir = await fs.realpath(themeDir);
   const themePath = path.join(realThemeDir, "theme.json");
@@ -508,18 +512,37 @@ async function loadTheme(themeDir) {
     throw new Error("Theme image metadata is invalid or exceeds the 16384px / 50MP safety limit");
   }
   theme.artMetadata = artMetadata;
-  const fingerprint = createHash("sha256")
+  const hash = createHash("sha256")
     .update(themeText, "utf8")
     .update("\0")
-    .update(imageBytes)
-    .digest("hex");
+    .update(imageBytes);
+  let videoPath, videoStat, videoBytes;
+  if (raw.video != null) {
+    const video = normalizedText(raw.video, "video", null, 240);
+    if (!video || !/^[a-z0-9_-]+\.mp4$/i.test(video)) throw new Error("Invalid theme video filename");
+    videoPath = path.join(realThemeDir, video);
+    videoStat = await fs.lstat(videoPath);
+    if (!videoStat.isFile() || videoStat.size < 16 || videoStat.size > MAX_ART_BYTES ||
+        path.dirname(await fs.realpath(videoPath)) !== realThemeDir) {
+      throw new Error("Theme video must be a local MP4 file up to 16 MB");
+    }
+    videoBytes = await fs.readFile(videoPath);
+    if (videoBytes.length !== videoStat.size || videoBytes.toString("latin1", 4, 8) !== "ftyp" ||
+        videoBytes.readUInt32BE(0) < 16 || videoBytes.readUInt32BE(0) > videoBytes.length) {
+      throw new Error("Invalid or changing MP4 video");
+    }
+    hash.update("\0").update(videoBytes);
+    theme.video = video;
+  }
   return {
     theme,
     themePath,
     imagePath: realImagePath,
     imageBytes,
-    fingerprint,
-    sourceStamp: `${themeStat.size}:${themeStat.mtimeMs}:${imageStat.size}:${imageStat.mtimeMs}`,
+    videoPath,
+    videoBytes,
+    fingerprint: hash.digest("hex"),
+    sourceStamp: sourceStamp(themeStat, imageStat, videoStat),
   };
 }
 
@@ -532,12 +555,15 @@ export async function loadPayload(themeDir = path.join(root, "assets"), candidat
   const extension = path.extname(loadedTheme.imagePath).toLowerCase();
   const mime = extension === ".jpg" || extension === ".jpeg" ? "image/jpeg"
     : extension === ".webp" ? "image/webp" : "image/png";
-  const artDataUrl = `data:${mime};base64,${loadedTheme.imageBytes.toString("base64")}`;
+  const { imageBytes, videoBytes, ...themeState } = loadedTheme;
+  const artDataUrl = `data:${mime};base64,${imageBytes.toString("base64")}`;
+  const config = videoBytes
+    ? { ...loadedTheme.theme, videoData: `data:video/mp4;base64,${videoBytes.toString("base64")}` }
+    : loadedTheme.theme;
   const payload = template
     .replace("__DREAM_CSS_JSON__", JSON.stringify(css))
     .replace("__DREAM_ART_JSON__", JSON.stringify(artDataUrl))
-    .replace("__DREAM_THEME_JSON__", JSON.stringify(loadedTheme.theme));
-  const { imageBytes: _imageBytes, ...themeState } = loadedTheme;
+    .replace("__DREAM_THEME_JSON__", () => JSON.stringify(config));
   return { ...themeState, payload };
 }
 
@@ -552,11 +578,12 @@ async function fileExists(filePath) {
 }
 
 async function readThemeSourceStamp(loadedTheme) {
-  const [themeStat, imageStat] = await Promise.all([
+  const stats = await Promise.all([
     fs.stat(loadedTheme.themePath),
     fs.stat(loadedTheme.imagePath),
+    loadedTheme.videoPath && fs.lstat(loadedTheme.videoPath),
   ]);
-  return `${themeStat.size}:${themeStat.mtimeMs}:${imageStat.size}:${imageStat.mtimeMs}`;
+  return sourceStamp(...stats);
 }
 
 async function probeSession(session) {
@@ -875,6 +902,7 @@ async function removeFromSession(session) {
     document.querySelectorAll('.dream-home-shell').forEach((node) => node.classList.remove('dream-home-shell'));
     document.getElementById('codex-dream-skin-style')?.remove();
     document.getElementById('codex-dream-skin-chrome')?.remove();
+    document.getElementById('codex-dream-skin-video')?.remove();
     delete window.__CODEX_DREAM_SKIN_STATE__;
     return true;
   })()`);
@@ -889,6 +917,7 @@ async function verifyRemovedSession(session) {
     !document.querySelector('.dream-home-shell') &&
     !document.getElementById('codex-dream-skin-style') &&
     !document.getElementById('codex-dream-skin-chrome') &&
+    !document.getElementById('codex-dream-skin-video') &&
     !window.__CODEX_DREAM_SKIN_STATE__
   )()`);
 }
@@ -913,7 +942,12 @@ async function verifySession(session) {
         const rect = candidate.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;
       });
+    const video = document.getElementById('codex-dream-skin-video');
     const result = {
+      wallpaperVideo: video ? {
+        paused: video.paused, time: video.currentTime, ready: video.readyState,
+        width: video.videoWidth, height: video.videoHeight, muted: video.muted, loop: video.loop,
+      } : null,
       installed: document.documentElement.classList.contains('codex-dream-skin'),
       version: window.__CODEX_DREAM_SKIN_STATE__?.version ?? null,
       expectedVersion: ${JSON.stringify(SKIN_VERSION)},
