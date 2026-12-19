@@ -99,6 +99,10 @@ html.codex-dream-skin aside.app-shell-left-panel button {
 html.codex-dream-skin aside.app-shell-left-panel
   button:hover:not(:where(
     :is([data-sidebar-nav-list] *, [data-pinned-content-tab-drop-target] *):not([data-sidebar-project-kind] *),
+    [data-app-action-sidebar-project-row],
+    [data-app-action-sidebar-project-row] button,
+    .sidebar-item button[data-block][data-variant="ghost"][aria-haspopup="menu"],
+    [data-sidebar-primary-navigation] button[data-size="lg"][data-variant="ghost"][aria-haspopup="menu"],
     [data-app-action-sidebar-thread-row] [data-interactive-row-button]
   )) {
   background: var(--dream-accent-soft) !important;
@@ -108,11 +112,34 @@ html.codex-dream-skin aside.app-shell-left-panel
   :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where(
     :is([data-sidebar-nav-list] *, [data-pinned-content-tab-drop-target] *):not([data-sidebar-project-kind] *),
     [data-app-action-sidebar-thread-row],
+    [data-app-action-sidebar-project-row],
+    [data-app-action-sidebar-project-row] button,
+    .sidebar-item button[data-block][data-variant="ghost"][aria-haspopup="menu"],
+    [data-sidebar-primary-navigation] button[data-size="lg"][data-variant="ghost"][aria-haspopup="menu"],
     [data-app-action-sidebar-thread-row] [data-interactive-row-button]
   )) {
   color: var(--dream-text) !important;
   background: var(--dream-accent-hover) !important;
   box-shadow: inset 0 0 0 1px var(--dream-line-soft) !important;
+}
+
+/* Match the pinned row. Profile and app menus already paint their own ::before. */
+html.codex-dream-skin aside.app-shell-left-panel {
+  & :is([data-app-action-sidebar-section-heading="Projects"], [data-app-action-sidebar-section-heading="Recents"])
+    button[data-app-action-sidebar-section-toggle]:enabled:hover,
+  & nav.sidebar-navigation:has([data-settings-nav-scroll-container])
+    [role="link"]:not([data-settings-nav-scroll-container] *):hover,
+  & [data-app-action-sidebar-project-row]:is(:hover, [aria-current="page"], .bg-token-list-hover-background) {
+    background: var(--color-background-secondary-ghost-hover, rgb(128 128 128 / 15%)) !important;
+    border-radius: var(--radius-lg, 10px) !important;
+    box-shadow: none !important;
+  }
+
+  & .sidebar-item button[data-block][data-variant="ghost"][aria-haspopup="menu"],
+  & [data-sidebar-primary-navigation] button[data-size="lg"][data-variant="ghost"][aria-haspopup="menu"] {
+    border-radius: var(--radius-lg, 10px) !important;
+    --button-background-color: var(--color-background-secondary-ghost-hover, rgb(128 128 128 / 15%));
+  }
 }
 
 html.codex-dream-skin aside.app-shell-left-panel svg,
@@ -384,10 +411,40 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main.dream-home-shell
   backdrop-filter: blur(8px) saturate(1.04) !important;
 }
 
+/* Cover the whole settings pane, including the title-bar inset above its scroll area.
+   The main shell is isolated, so this layer stays behind the controls. */
+html.codex-dream-skin main.dream-shell-main:has(
+  [data-settings-panel] .h-full.flex-col[class~="electron:bg-surface"]:not(.settings-dialog-content, [role="dialog"] *)
+)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--dream-surface) 42%, transparent);
+  backdrop-filter: blur(10px) saturate(1.03);
+}
+
+html.codex-dream-skin main.dream-shell-main [data-settings-panel]
+  .h-full.flex-col[class~="electron:bg-surface"]:not(.settings-dialog-content, [role="dialog"] *) {
+  &,
+  & > .bg-surface.flex.justify-end.px-panel {
+    background: transparent !important;
+  }
+}
+
+/* Frost the host/project controls without styling other items in the same rail. */
+html.codex-dream-skin main.dream-shell-main [data-composer-utility-rail] {
+  color: var(--dream-text) !important;
+  background: color-mix(in oklab, var(--dream-surface-raised) 54%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--dream-immersive-line) !important;
+  backdrop-filter: blur(12px) saturate(1.05) !important;
+}
+
 /* Keep the current composer layout translucent over the wallpaper. */
 html.codex-dream-skin.dream-art-wide .composer-surface-chrome,
 html.codex-dream-skin.dream-art-wide [class*="_ComposerLayoutRoot_"],
-html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-composer-layout][data-composer-surface-variant] {
+html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-composer-layout][data-composer-surface-variant]:not([data-chatgpt-composer] *) {
   color: var(--dream-text) !important;
   background: var(--dream-immersive-composer) !important;
   border: 0 !important;
@@ -405,14 +462,25 @@ html.codex-dream-skin.dream-art-wide .composer-surface-chrome::before {
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
   [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutBody_"],
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  [data-composer-layout][data-composer-surface-variant] > [data-composer-body] {
+  [data-composer-layout][data-composer-surface-variant] > [data-composer-body]:not([data-chatgpt-composer] *) {
   background: transparent !important;
 }
 
-/* With attachments, Work draws a separate solid strip behind the controls. */
-html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-chatgpt-composer]
-  [data-composer-body]:has(> [data-visible-attachments])
-  [data-composer-rows="stacked"] > [data-composer-trailing-controls="true"][class~="bg-(--composer-layout-surface-background)"] {
+/* ChatGPT paints its surface on the body at home and on the root in a thread.
+   Let the native surface consume these values and choose its own radius. */
+html.codex-dream-skin [data-chatgpt-composer]
+  [data-composer-layout][data-composer-surface-variant]:not([data-composer-surface-variant="inline"]) {
+  --composer-layout-surface-background: var(--dream-immersive-composer) !important;
+  --composer-layout-surface-fill: var(--dream-immersive-composer) !important;
+  --composer-layout-surface-backdrop-filter: blur(8px) saturate(1.05) brightness(1.15) !important;
+  --composer-layout-surface-shadow: 0 10px 30px color-mix(in oklab, var(--dream-canvas) 20%, transparent),
+    inset 0 0 0 1px var(--dream-immersive-line) !important;
+  color: var(--dream-text) !important;
+}
+
+/* A separate control strip would otherwise tint the right side twice. */
+html.codex-dream-skin [data-chatgpt-composer]
+  [data-composer-trailing-controls="true"][class~="bg-(--composer-layout-surface-background)"] {
   background-color: transparent !important;
 }
 
@@ -474,6 +542,19 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
   .thread-scroll-container .bg-gradient-to-t.from-token-main-surface-primary {
   background: transparent !important;
+}
+
+/* Let messages scroll behind the transparent title bar. Move the header inset
+   inside the scroller so the first message and the composer stay in place. */
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  > [class~="pt-(--app-shell-header-height)"]
+  > [data-app-shell-main-pane]:has(.thread-scroll-container[data-app-action-timeline-scroll]) {
+  margin-top: calc(-1 * var(--app-shell-header-height)) !important;
+
+  & .thread-scroll-container[data-app-action-timeline-scroll] {
+    padding-top: calc(var(--app-shell-header-height) + var(--body-y, var(--thread-content-top-inset, 0px)) - var(--thread-scroll-edge, 0px)) !important;
+    scroll-padding-top: calc(var(--app-shell-header-height) + var(--thread-scroll-padding-top, 0px)) !important;
+  }
 }
 
 /* Clear the decorative footer paint while preserving its scroll spacing. */
