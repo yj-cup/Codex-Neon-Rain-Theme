@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('start', 'cozy-cat', 'amber-hour', 'silver-star', 'steel-blue', 'background', 'restore')]
+  [ValidateSet('start', 'cozy-cat', 'amber-hour', 'silver-star', 'steel-blue', 'nightfall', 'background', 'restore')]
   [string]$Action
 )
 
@@ -203,6 +203,12 @@ function Apply-ThemeIfNeeded {
     [Parameter(Mandatory = $true)][string]$ThemePath
   )
   $theme = Read-JsonFile -Path $themePath
+  $videoPath = $null
+  if ($theme.video) {
+    if ($theme.video -notmatch '^[a-z0-9_-]+\.mp4$') { throw 'Invalid bundled video filename.' }
+    $videoPath = Join-Path $bundleRoot $theme.video
+    Assert-Hash -Path $videoPath -Expected $manifest.files.($theme.video)
+  }
   . (Join-Path $engineRoot 'scripts\common-windows.ps1')
   . (Join-Path $engineRoot 'scripts\theme-windows.ps1')
 
@@ -211,6 +217,9 @@ function Apply-ThemeIfNeeded {
   try {
     $active = Read-DreamSkinTheme -ThemeDirectory $paths.Active
     $apply = [string]$active.Theme.id -cne [string]$theme.id -or
+      [bool]$active.VideoPath -ne [bool]$videoPath -or
+      ($videoPath -and (Get-FileHash -LiteralPath $active.VideoPath).Hash -cne
+        (Get-FileHash -LiteralPath $videoPath).Hash) -or
       [string]$active.Theme.name -cne [string]$theme.name -or
       [string]$active.Theme.appearance -cne [string]$theme.appearance -or
       (ConvertTo-Json $active.Theme.palette -Compress) -cne (ConvertTo-Json $theme.palette -Compress) -or
@@ -220,7 +229,7 @@ function Apply-ThemeIfNeeded {
   } catch {}
 
   if ($apply) {
-    $null = Set-DreamSkinActiveTheme -ImagePath $ImagePath -Theme $theme `
+    $null = Set-DreamSkinActiveTheme -ImagePath $ImagePath -VideoPath $videoPath -Theme $theme `
       -Name ([string]$theme.name) -StateRoot $stateRoot
   }
   $saved = @(Get-DreamSkinSavedThemes -StateRoot $stateRoot | Where-Object { $_.Name -ceq [string]$theme.name })

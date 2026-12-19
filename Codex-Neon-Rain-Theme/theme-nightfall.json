@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-nightfall-jian-ge",
+  "name": "夜幕流影 · 健哥",
+  "image": "nightfall.jpg",
+  "video": "nightfall.mp4",
+  "appearance": "dark",
+  "art": {
+    "focusX": 0.61,
+    "focusY": 0.27,
+    "safeArea": "left",
+    "taskMode": "ambient",
+    "immersive": true,
+    "shade": 0.43
+  },
+  "palette": {
+    "accent": "#9F9AB1",
+    "canvas": "#09090F",
+    "surface": "#14141B",
+    "raised": "#21212B",
+    "text": "#EAE9F0",
+    "muted": "#BFBDCB"
+  }
+}

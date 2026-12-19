@@ -92,14 +92,72 @@
   if (previous?.timer) clearInterval(previous.timer);
   if (previous?.scheduler?.timeout) clearTimeout(previous.scheduler.timeout);
   if (previous?.artUrl) URL.revokeObjectURL(previous.artUrl);
-  const artUrl = (() => {
+  const blobUrl = (artDataUrl) => {
     const comma = artDataUrl.indexOf(",");
     const binary = atob(artDataUrl.slice(comma + 1));
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
     const mime = /^data:([^;,]+)/.exec(artDataUrl)?.[1] || "image/png";
     return URL.createObjectURL(new Blob([bytes], { type: mime }));
-  })();
+  };
+  const artUrl = blobUrl(artDataUrl);
+  const videoUrl = rawConfig?.videoData ? blobUrl(rawConfig.videoData) : null;
+  if (videoUrl) delete rawConfig.videoData;
+  let video = null;
+  let videoFailed = false;
+  const motion = videoUrl && window.matchMedia("(prefers-reduced-motion: reduce)");
+  const detachVideo = () => {
+    if (!video) return;
+    const el = video;
+    video = null;
+    el.onplaying = el.onerror = null;
+    el.pause();
+    el.removeAttribute("src");
+    el.load();
+    el.remove();
+  };
+  const syncPlayback = () => {
+    if (!video) return;
+    const el = video;
+    if (document.hidden || motion.matches) {
+      el.pause();
+      el.hidden = motion.matches;
+    } else if (el.paused) {
+      el.play().catch(error => {
+        if (video === el && error.name !== "AbortError") el.onerror();
+      });
+    }
+  };
+  const ensureVideo = (enabled) => {
+    if (!videoUrl || videoFailed) return;
+    if (!enabled) return detachVideo();
+    if (video?.parentElement === document.body) return;
+    detachVideo();
+    const el = video = document.createElement("video");
+    el.id = "codex-dream-skin-video";
+    el.muted = el.loop = el.playsInline = el.disablePictureInPicture = true;
+    el.hidden = true;
+    el.setAttribute("aria-hidden", "true");
+    el.onplaying = () => { el.hidden = motion.matches; };
+    el.onerror = () => {
+      videoFailed = true;
+      detachVideo(); // The JPEG remains on the body if the codec is unavailable.
+    };
+    el.src = videoUrl;
+    document.body.appendChild(el);
+    syncPlayback();
+  };
+  if (videoUrl) {
+    document.addEventListener("visibilitychange", syncPlayback);
+    motion.addEventListener("change", syncPlayback);
+  }
+  const disposeVideo = () => {
+    if (!videoUrl) return;
+    document.removeEventListener("visibilitychange", syncPlayback);
+    motion.removeEventListener("change", syncPlayback);
+    detachVideo();
+    URL.revokeObjectURL(videoUrl);
+  };
   const config = normalizeConfig(rawConfig);
   // Keep overrides on the replaceable stylesheet so switching themes clears them.
   if (config.immersive) {
@@ -307,6 +365,7 @@
   };
 
   const clearSkinDom = () => {
+    detachVideo();
     const root = document.documentElement;
     root?.classList.remove(...ROOT_CLASSES);
     for (const property of ROOT_PROPERTIES) root?.style.removeProperty(property);
@@ -414,6 +473,7 @@
     }
     for (const candidate of utilityBars) candidate.classList.add(HOME_UTILITY_CLASS);
     shellMain.classList.toggle("dream-home-shell", Boolean(home));
+    ensureVideo(Boolean(home) || config.taskMode !== "off");
 
     let chrome = document.getElementById(CHROME_ID);
     if (!chrome || chrome.parentElement !== document.body) {
@@ -458,8 +518,15 @@
     attributeFilter: ["class", "data-theme", "data-appearance", "data-color-mode"],
   });
   const timer = setInterval(ensure, 5000);
+  // Even older, static-only launchers disconnect the previous observer on switch.
+  const lifecycle = videoUrl ? {
+    disconnect() {
+      observer.disconnect();
+      disposeVideo();
+    },
+  } : observer;
   window[STATE_KEY] = {
-    ensure, cleanup, observer, timer, scheduler, artUrl, profile, config, installToken, version: "1.2.0",
+    ensure, cleanup, observer: lifecycle, timer, scheduler, artUrl, profile, config, installToken, version: "1.2.0",
   };
   ensure();
   analyzeArt().then((result) => {
