@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-amber-hour-jian-ge",
+  "name": "琥珀暮光 · 健哥",
+  "image": "amber-hour.jpg",
+  "appearance": "dark",
+  "art": {
+    "focusX": 0.54,
+    "focusY": 0.43,
+    "safeArea": "left",
+    "taskMode": "ambient",
+    "immersive": true,
+    "homeZoom": 0.23,
+    "shade": 0.54
+  },
+  "palette": {
+    "accent": "#AB8872",
+    "canvas": "#110E0D",
+    "surface": "#1A1513",
+    "raised": "#28211F",
+    "text": "#E9E2DB",
+    "muted": "#C2B5AC"
+  }
+}

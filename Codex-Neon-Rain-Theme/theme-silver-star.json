@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-silver-star-jian-ge",
+  "name": "银星夜幕 · 健哥",
+  "image": "silver-star.jpg",
+  "appearance": "dark",
+  "art": {
+    "focusX": 0.51,
+    "focusY": 0.43,
+    "safeArea": "right",
+    "taskMode": "ambient",
+    "immersive": true,
+    "shade": 0.56
+  },
+  "palette": {
+    "accent": "#AC8491",
+    "canvas": "#0E0D11",
+    "surface": "#171519",
+    "raised": "#242126",
+    "text": "#E9E3E7",
+    "muted": "#C1B5BC"
+  }
+}

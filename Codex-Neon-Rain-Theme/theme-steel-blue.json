@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "custom-steel-blue-jian-ge",
+  "name": "冷钢蓝调 · 健哥",
+  "image": "steel-blue.jpg",
+  "appearance": "dark",
+  "art": {
+    "focusX": 0.49,
+    "focusY": 0.46,
+    "safeArea": "left",
+    "taskMode": "ambient",
+    "immersive": true,
+    "homeZoom": 0.13,
+    "shade": 0.49
+  },
+  "palette": {
+    "accent": "#7A939E",
+    "canvas": "#0A0E10",
+    "surface": "#12181B",
+    "raised": "#1D262A",
+    "text": "#DEE7EA",
+    "muted": "#AFBFC6"
+  }
+}
