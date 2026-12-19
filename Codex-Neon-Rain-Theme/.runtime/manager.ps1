@@ -251,7 +251,7 @@ try {
   }
   if (-not (Test-InstalledRuntime -Manifest $manifest)) {
     Stop-LegacyTray
-    Write-Host 'Installing verified compact runtime...' -ForegroundColor Cyan
+    Write-Host 'Installing or updating the verified compact runtime...' -ForegroundColor Cyan
     Install-Runtime
   }
   if (-not (Test-InstalledRuntime -Manifest $manifest)) {

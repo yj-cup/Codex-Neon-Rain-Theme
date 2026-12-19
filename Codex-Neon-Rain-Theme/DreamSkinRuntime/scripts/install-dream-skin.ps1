@@ -18,13 +18,24 @@ try {
   if ($registeredInstalls.Count -eq 0) {
     throw 'The official OpenAI.Codex Store package is not installed or its identity cannot be validated.'
   }
-  foreach ($registeredCodex in $registeredInstalls) {
-    if ((Get-DreamSkinCodexProcesses -Codex $registeredCodex).Count -gt 0) {
-      throw 'Close Codex before installing Dream Skin so config.toml cannot change during the transaction.'
+  # The engine can outlive a restore or a failed first install. Only a completed
+  # base-theme transaction leaves both its backup and a valid appearance marker.
+  $StateRoot = Join-Path $env:LOCALAPPDATA 'CodexDreamSkin'
+  $BackupPath = Join-Path $StateRoot 'config.before-dream-skin.toml'
+  $enginePaths = Get-DreamSkinRuntimeEnginePaths -StateRoot $StateRoot
+  Assert-DreamSkinNoReparseComponents -Path $BackupPath
+  Assert-DreamSkinNoReparseComponents -Path (Get-DreamSkinAppearanceMarkerPath -BackupPath $BackupPath)
+  $runtimeUpdate = (Test-Path -LiteralPath $enginePaths.Root -PathType Container) -and
+    (Test-Path -LiteralPath $BackupPath -PathType Leaf) -and
+    $null -ne (Read-DreamSkinAppearanceMarker -BackupPath $BackupPath)
+  if (-not $runtimeUpdate) {
+    foreach ($registeredCodex in $registeredInstalls) {
+      if (@(Get-DreamSkinCodexProcesses -Codex $registeredCodex).Count -gt 0) {
+        throw 'Close Codex before installing the base theme so config.toml cannot change during the transaction.'
+      }
     }
   }
 
-  $StateRoot = Join-Path $env:LOCALAPPDATA 'CodexDreamSkin'
   $themePaths = Get-DreamSkinThemePaths -StateRoot $StateRoot
   Ensure-DreamSkinManagedDirectory -Path $themePaths.Root -Root $themePaths.Root
   $StatePath = Join-Path $StateRoot 'state.json'
@@ -32,17 +43,18 @@ try {
   $savedPathCandidate = Get-DreamSkinCodexStatePathCandidate -State $existingState
   $savedCodex = Resolve-DreamSkinCodexInstallFromState -State $existingState -RegisteredInstalls $registeredInstalls
   if ($null -ne $savedPathCandidate -and $null -eq $savedCodex -and
-    (Get-DreamSkinCodexProcesses -Codex $savedPathCandidate).Count -gt 0) {
+    @(Get-DreamSkinCodexProcesses -Codex $savedPathCandidate).Count -gt 0) {
     throw 'The saved Codex path is still running but no longer matches a registered Store package. Close it manually before installing.'
   }
   if (Test-DreamSkinTrayActive) {
     throw 'Exit the Codex Dream Skin tray before reinstalling so every shortcut can move to the new runtime safely.'
   }
   $engine = Install-DreamSkinRuntimeEngine -SkillRoot $SkillRoot -StateRoot $StateRoot
-  $null = Initialize-DreamSkinThemeStore -SkillRoot $engine.Root -StateRoot $StateRoot
-  $ConfigPath = Join-Path $HOME '.codex\config.toml'
-  $BackupPath = Join-Path $StateRoot 'config.before-dream-skin.toml'
-  Install-DreamSkinBaseTheme -ConfigPath $ConfigPath -BackupPath $BackupPath
+  if (-not $runtimeUpdate) {
+    $null = Initialize-DreamSkinThemeStore -SkillRoot $engine.Root -StateRoot $StateRoot
+    $ConfigPath = Join-Path $HOME '.codex\config.toml'
+    Install-DreamSkinBaseTheme -ConfigPath $ConfigPath -BackupPath $BackupPath
+  }
 
   if (-not $NoShortcuts) {
     $shell = New-Object -ComObject WScript.Shell
@@ -83,7 +95,9 @@ try {
       -WindowStyle Hidden | Out-Null
   }
 
-  if ($NoShortcuts) {
+  if ($runtimeUpdate) {
+    Write-Host 'Dream Skin runtime updated. Codex configuration was left unchanged.'
+  } elseif ($NoShortcuts) {
     Write-Host "Codex Dream Skin base theme installed at $($engine.Root). Run $($engine.Start) to launch it."
   } else {
     Write-Host 'Codex Dream Skin installed. The launch shortcut asks before restarting an open Codex window.'

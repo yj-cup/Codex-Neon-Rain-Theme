@@ -163,6 +163,56 @@ try {
     throw 'Installer shortcuts or tray launch still bypass the PowerShell execution policy.'
   }
 
+  # Run the installer from the disposable source copy. Never touch real user settings.
+  $installer = Join-Path $runtimeSourceRoot 'scripts\install-dream-skin.ps1'
+  Add-Content -LiteralPath (Join-Path $runtimeSourceRoot 'scripts\theme-windows.ps1') -Encoding UTF8 -Value @'
+
+function Get-DreamSkinNodeRuntime { return $null }
+function Get-DreamSkinRegisteredCodexInstalls { [pscustomobject]@{ Executable = 'fixture.exe' } }
+function Get-DreamSkinCodexProcesses {
+  param($Codex)
+  [pscustomobject]@{ ProcessId = 42 }
+  if ($multipleProcesses) { [pscustomobject]@{ ProcessId = 43 } }
+}
+function Test-DreamSkinTrayActive { return $false }
+function Install-DreamSkinBaseTheme { throw 'Unexpected base theme write' }
+function Initialize-DreamSkinThemeStore { throw 'Unexpected theme store write' }
+'@
+  $originalLocalAppData = $env:LOCALAPPDATA
+  try {
+    $env:LOCALAPPDATA = $temporaryRoot
+    $installRoot = Join-Path $temporaryRoot 'CodexDreamSkin'
+    $oldEngine = Install-DreamSkinRuntimeEngine -SkillRoot $runtimeSourceRoot -StateRoot $installRoot
+    $backup = Join-Path $installRoot 'config.before-dream-skin.toml'
+    $marker = Get-DreamSkinAppearanceMarkerPath -BackupPath $backup
+    $probe = Join-Path $oldEngine.Root 'previous-version.txt'
+    [IO.File]::WriteAllText($probe, 'old')
+    $multipleProcesses = $false
+    foreach ($phase in @('no-backup', 'no-marker', 'invalid-marker')) {
+      if ($phase -eq 'no-marker') { [IO.File]::WriteAllText($backup, 'original') }
+      if ($phase -eq 'invalid-marker') { [IO.File]::WriteAllText($marker, '{}') }
+      $expected = if ($phase -eq 'invalid-marker') { 'appearance marker is invalid' } else { 'Close Codex' }
+      try {
+        & $installer -NoShortcuts
+        throw "Installer accepted incomplete installation: $phase"
+      } catch {
+        if ($_.Exception.Message -notmatch $expected) { throw }
+      }
+      if (-not (Test-Path -LiteralPath $probe)) { throw "Engine changed during $phase" }
+      $multipleProcesses = $true
+    }
+    Write-DreamSkinAppearanceMarker -BackupPath $backup
+    $markerHash = (Get-FileHash -LiteralPath $marker).Hash
+    & $installer -NoShortcuts
+    if ((Test-Path -LiteralPath $probe) -or -not (Test-Path -LiteralPath $oldEngine.Start) -or
+        (Get-FileHash -LiteralPath $marker).Hash -cne $markerHash -or
+        [IO.File]::ReadAllText($backup) -cne 'original') {
+      throw 'Open-app runtime upgrade failed to replace only the engine.'
+    }
+  } finally {
+    $env:LOCALAPPDATA = $originalLocalAppData
+  }
+
   Remove-Item -LiteralPath $runtimeSourceRoot -Recurse -Force
   foreach ($installedScript in Get-ChildItem -LiteralPath $engine.Scripts -Filter '*.ps1' -File) {
     $tokens = $null
@@ -179,7 +229,7 @@ try {
     -not (Test-Path -LiteralPath $engine.Tray -PathType Leaf)) {
     throw 'Installed launch, restore, or tray entry point disappeared with the source checkout.'
   }
-  Remove-Item -LiteralPath $invalidRuntimeRoot, $runtimeStateRoot -Recurse -Force
+  Remove-Item -LiteralPath $invalidRuntimeRoot, $runtimeStateRoot, $installRoot -Recurse -Force
 
   if ($EngineOnly) {
     Write-Host 'PASS: managed runtime staging, replacement, invalid-source guard, and source-independent shortcuts.'
