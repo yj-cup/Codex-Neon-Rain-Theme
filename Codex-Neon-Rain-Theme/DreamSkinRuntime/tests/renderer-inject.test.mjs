@@ -30,17 +30,60 @@ assert.match(css, /\[class\*="_MainContentSurface_"\]/, "The skin must clear the
 assert.match(css, /var\(--dream-surface-raised\) 70%, var\(--dream-text\)/, "The composer must use a lifted glass tint.");
 assert.match(css, /backdrop-filter: blur\(8px\) saturate\(1\.05\) brightness\(1\.15\)/, "The composer must show the wallpaper through the glass.");
 assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector must match the current Codex layout class.");
+const threadInset = css.split("}").find(rule => rule.includes('pt-(--app-shell-header-height)')) ?? "";
+assert.match(threadInset, /> \[data-app-shell-main-pane\]:has\(\.thread-scroll-container\[data-app-action-timeline-scroll\]\)/);
+assert.match(threadInset, /margin-top: calc\(-1 \* var\(--app-shell-header-height\)\)/);
+assert.match(threadInset, /& \.thread-scroll-container\[data-app-action-timeline-scroll\]\s*\{\s*padding-top: calc\(var\(--app-shell-header-height\) \+ var\(--body-y,/);
+assert.match(threadInset, /scroll-padding-top: calc\(var\(--app-shell-header-height\)/);
+assert.doesNotMatch(css, /dream-thread-top-fade|dream-hide-image-edge/, "Keep messages and images visible as they pass the title.");
+
+const settingsGlass = css.split("}").find(rule => rule.includes("[data-settings-panel]")) ?? "";
+assert.match(settingsGlass, /main\.dream-shell-main:has\([^{}]+\)::after/);
+assert.match(settingsGlass, /:not\(\.settings-dialog-content, \[role="dialog"\] \*\)/);
+assert.match(settingsGlass, /inset: 0;\s*z-index: -1;\s*pointer-events: none;/);
+assert.match(settingsGlass, /background: color-mix\([^;]+transparent\)/);
+assert.match(settingsGlass, /backdrop-filter: blur\(/);
+assert.match(css, /\[data-settings-panel\][^{}]+\{\s*&,\s*& > \.bg-surface\.flex\.justify-end\.px-panel\s*\{\s*background: transparent !important/);
+
+const chatComposer = css.split("}").find(rule => rule.includes("[data-chatgpt-composer]") && rule.includes("--composer-layout-surface-fill:")) ?? "";
+assert.match(chatComposer, /--composer-layout-surface-fill: var\(--dream-immersive-composer\) !important/);
+assert.match(chatComposer, /--composer-layout-surface-backdrop-filter: blur\(8px\)/);
+assert.doesNotMatch(chatComposer, /border-radius:|overflow:/, "Preserve ChatGPT's single-line and attachment radii.");
+assert.match(css, /\[data-composer-surface-variant\]:not\(\[data-chatgpt-composer\] \*\)/);
+assert.match(css, /\[data-composer-body\]:not\(\[data-chatgpt-composer\] \*\)/, "The home body paints the glass.");
+
+const utilityRail = css.split("}").find(rule => rule.includes("[data-composer-utility-rail]")) ?? "";
+assert.match(utilityRail, /html\.codex-dream-skin main\.dream-shell-main \[data-composer-utility-rail\]\s*\{/);
+assert.match(utilityRail, /background: color-mix\([^;]+transparent\) !important/, "Override the native inline project tint with glass.");
+assert.match(utilityRail, /backdrop-filter: blur\(/, "Frost the wallpaper behind the host and project controls.");
+assert.doesNotMatch(utilityRail, /\[data-composer-rail(?:-item)?\]|pointer-events:|position:|z-index:/);
+
 assert.match(css, /div\[data-sticky="true"\][^}]*::before/, "The skin must clear the current Codex sticky route header backing.");
 assert.doesNotMatch(css, /#root[^}]*::before/, "The skin must not place an overlay above the native application menu.");
 
+const sidebarHover = css.match(/button:hover:not\([^{}]+/)?.[0] ?? "";
 const nativeSidebarHighlight =
   /:is\(\[data-sidebar-nav-list\] \*, \[data-pinned-content-tab-drop-target\] \*\):not\(\[data-sidebar-project-kind\] \*\)/;
 assert.match(
-  css.match(/button:hover:not\([^{}]+/)?.[0] ?? "",
+  sidebarHover,
   nativeSidebarHighlight,
-  "Navigation and pinned rows must keep native hover styling without affecting project rows.",
+  "Navigation and pinned rows must keep native hover styling alongside project rows.",
 );
 const sidebarSelection = css.match(/\[class~="bg-token-list-hover-background"\][^{}]+/)?.[0] ?? "";
+for (const rule of [sidebarHover, sidebarSelection]) {
+  assert.match(rule, /\[data-app-action-sidebar-project-row\],/);
+  assert.match(rule, /\[data-app-action-sidebar-project-row\] button,/);
+  assert.match(rule, /\[data-sidebar-primary-navigation\] button\[data-size="lg"\]\[data-variant="ghost"\]\[aria-haspopup="menu"\]/);
+  assert.match(rule, /\.sidebar-item button\[data-block\]\[data-variant="ghost"\]\[aria-haspopup="menu"\]/,
+    "Do not layer a theme fill over the profile button's native highlight.");
+}
+const pinnedStyle = css.split("}").find(rule => rule.includes('data-app-action-sidebar-section-heading="Projects"')) ?? "";
+assert.match(pinnedStyle, /data-app-action-sidebar-section-heading="Recents"/);
+assert.match(pinnedStyle, /\[data-app-action-sidebar-project-row\]:is\(:hover, \[aria-current="page"\]/);
+assert.match(pinnedStyle, /nav\.sidebar-navigation:has\(\[data-settings-nav-scroll-container\]\)\s+\[role="link"\]:not\(\[data-settings-nav-scroll-container\] \*\):hover/);
+assert.match(pinnedStyle, /background: var\(--color-background-secondary-ghost-hover/);
+assert.match(pinnedStyle, /border-radius: var\(--radius-lg/);
+assert.match(pinnedStyle, /box-shadow: none/);
 assert.match(
   sidebarSelection,
   nativeSidebarHighlight,
