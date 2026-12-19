@@ -500,6 +500,30 @@ assert.equal(standardArt.rootClasses.has("dream-art-standard"), true);
 assert.equal(standardArt.rootClasses.has("dream-task-ambient"), true);
 assert.equal(standardArt.rootClasses.has("dream-task-banner"), false);
 
+const portrait = createFixture({
+  shellPresent: true,
+  analysisFixture: { naturalWidth: 1920, naturalHeight: 1280, pixels: analysisPixels },
+});
+vm.runInNewContext(buildPayload({
+  appearance: "dark",
+  art: { immersive: true, shade: .56, homeZoom: .2 },
+  palette: { accent: "#AC8491", canvas: "#0E0D11" },
+  artMetadata: { ratio: 1.5 },
+}), portrait.context);
+assert.equal(portrait.rootClasses.has("dream-art-wide"), true);
+await Promise.resolve();
+assert.equal(portrait.rootClasses.has("dream-art-wide"), true);
+assert.equal(portrait.rootClasses.has("dream-art-standard"), false);
+assert.equal(portrait.rootStyles.get("--dream-accent-ink"), "rgb(26 24 28)");
+const portraitStyle = portrait.nodes.get("codex-dream-skin-style");
+assert.match(portraitStyle.textContent, /--dream-canvas: #0E0D11/);
+assert.match(portraitStyle.textContent, /max\(100vw, 180vh\)/);
+assert.match(portraitStyle.textContent, /--dream-task-immersive-mid: .*?60%/);
+vm.runInNewContext(payload, portrait.context);
+assert.doesNotMatch(portraitStyle.textContent, /#0E0D11/);
+await Promise.resolve();
+assert.equal(portrait.rootClasses.has("dream-art-standard"), true);
+
 const mediumWide = createFixture({
   shellPresent: true,
   analysisFixture: { naturalWidth: 2100, naturalHeight: 1000, pixels: analysisPixels },

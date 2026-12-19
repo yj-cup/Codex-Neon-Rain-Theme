@@ -481,6 +481,18 @@ async function loadTheme(themeDir) {
     }
     theme.palette.accent = accent;
   }
+  if (art.immersive === true) {
+    theme.art.immersive = true;
+    theme.art.shade = normalizedUnit(art.shade, "art.shade") ?? .5;
+    theme.art.homeZoom = normalizedUnit(art.homeZoom, "art.homeZoom") ?? 0;
+    for (const key of ["canvas", "surface", "raised", "text", "muted"]) {
+      if (palette[key] == null) continue;
+      if (typeof palette[key] !== "string" || !/^#[\da-f]{6}$/i.test(palette[key])) {
+        throw new Error(`palette.${key} must be a six-digit hex color`);
+      }
+      theme.palette[key] = palette[key];
+    }
+  }
   const [themeStat, imageStat] = await Promise.all([fs.stat(themePath), fs.stat(realImagePath)]);
   if (!imageStat.isFile()) throw new Error("Theme image is not a file");
   if (imageStat.size < 1) throw new Error("Theme image cannot be empty");
@@ -511,7 +523,7 @@ async function loadTheme(themeDir) {
   };
 }
 
-async function loadPayload(themeDir = path.join(root, "assets"), candidateTheme = null) {
+export async function loadPayload(themeDir = path.join(root, "assets"), candidateTheme = null) {
   const loadedTheme = candidateTheme ?? await loadTheme(themeDir);
   const [css, template] = await Promise.all([
     fs.readFile(path.join(root, "assets", "dream-skin.css"), "utf8"),

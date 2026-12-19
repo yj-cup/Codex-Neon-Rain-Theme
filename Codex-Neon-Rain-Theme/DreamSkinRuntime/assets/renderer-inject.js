@@ -77,6 +77,7 @@
     const metadataRatio = Number(config?.artMetadata?.ratio);
     return {
       appearance,
+      immersive: art.immersive === true,
       safeArea,
       taskMode,
       focusX: hasNumber(art.focusX) ? clamp(art.focusX) : null,
@@ -100,6 +101,35 @@
     return URL.createObjectURL(new Blob([bytes], { type: mime }));
   })();
   const config = normalizeConfig(rawConfig);
+  // Keep overrides on the replaceable stylesheet so switching themes clears them.
+  if (config.immersive) {
+    const properties = {
+      canvas: "canvas", sidebar: "canvas", surface: "surface", "surface-raised": "raised",
+      text: "text", "text-muted": "muted",
+    };
+    const overrides = [];
+    for (const [property, key] of Object.entries(properties)) {
+      const color = rawConfig.palette?.[key];
+      if (/^#[\da-f]{6}$/i.test(color)) overrides.push(`--dream-${property}: ${color}`);
+    }
+    const shade = clamp(rawConfig.art.shade ?? .5);
+    for (const [prefix, opacity] of [["", shade * .6], ["task-", shade]]) {
+      for (const [part, extra] of [["sidebar", .18], ["edge", .08], ["mid", .04], ["far", 0]]) {
+        const percent = Math.round(clamp(opacity + extra) * 100);
+        overrides.push(`--dream-${prefix}immersive-${part}: color-mix(in oklab, var(--dream-canvas) ${percent}%, transparent)`);
+      }
+    }
+    overrides.push("--dream-immersive-composer: color-mix(in oklab, var(--dream-surface-raised) 72%, transparent)");
+    cssText += `\n:root.codex-dream-skin:is(.dream-theme-dark, .dream-theme-light) { ${overrides.join(";")} }`;
+    // Lift the subject above the home composer without moving the native controls.
+    if (rawConfig.art.homeZoom > 0 && config.initialAspect) {
+      const width = Math.round(100 * config.initialAspect * (1 + clamp(rawConfig.art.homeZoom)));
+      cssText += `\nhtml.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell) body {
+        background-size: max(100vw, ${width}vh) auto !important;
+        background-position: ${Math.round((config.focusX ?? .5) * 100)}% bottom !important;
+      }`;
+    }
+  }
   let profile = {
     ...defaultProfile,
     aspect: config.initialAspect ?? defaultProfile.aspect,
@@ -300,11 +330,17 @@
       ? profile.aspect >= 2.25 ? "banner" : "ambient"
       : config.taskMode;
     const accent = config.accent || `rgb(${profile.accent.join(" ")})`;
-    const accentInk = luminance(...profile.accent) > .42 ? "rgb(26 24 28)" : "rgb(250 248 251)";
+    let darkInk = luminance(...profile.accent) > .42;
+    if (config.immersive && /^#[\da-f]{6}$/i.test(accent)) {
+      const button = luminance(...accent.slice(1).match(/../g).map(hex => parseInt(hex, 16))) + .05;
+      darkInk = button / (luminance(26, 24, 28) + .05) > (luminance(250, 248, 251) + .05) / button;
+    }
+    const accentInk = darkInk ? "rgb(26 24 28)" : "rgb(250 248 251)";
     root.classList.toggle("dream-theme-light", appearance === "light");
     root.classList.toggle("dream-theme-dark", appearance === "dark");
-    root.classList.toggle("dream-art-wide", profile.aspect >= 1.75);
-    root.classList.toggle("dream-art-standard", profile.aspect < 1.75);
+    const immersive = config.immersive || profile.aspect >= 1.75;
+    root.classList.toggle("dream-art-wide", immersive);
+    root.classList.toggle("dream-art-standard", !immersive);
     for (const value of ["left", "center", "right"]) {
       root.classList.toggle(`dream-focus-${value}`, focus === value);
     }

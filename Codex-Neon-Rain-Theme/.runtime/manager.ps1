@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('start', 'cozy-cat', 'background', 'restore')]
+  [ValidateSet('start', 'cozy-cat', 'amber-hour', 'silver-star', 'steel-blue', 'background', 'restore')]
   [string]$Action
 )
 
@@ -213,11 +213,8 @@ function Apply-ThemeIfNeeded {
     $apply = [string]$active.Theme.id -cne [string]$theme.id -or
       [string]$active.Theme.name -cne [string]$theme.name -or
       [string]$active.Theme.appearance -cne [string]$theme.appearance -or
-      [string]$active.Theme.palette.accent -cne [string]$theme.palette.accent -or
-      [double]$active.Theme.art.focusX -ne [double]$theme.art.focusX -or
-      [double]$active.Theme.art.focusY -ne [double]$theme.art.focusY -or
-      [string]$active.Theme.art.safeArea -cne [string]$theme.art.safeArea -or
-      [string]$active.Theme.art.taskMode -cne [string]$theme.art.taskMode -or
+      (ConvertTo-Json $active.Theme.palette -Compress) -cne (ConvertTo-Json $theme.palette -Compress) -or
+      (ConvertTo-Json $active.Theme.art -Compress) -cne (ConvertTo-Json $theme.art -Compress) -or
       (Get-FileHash -Algorithm SHA256 -LiteralPath $active.ImagePath).Hash -cne
       (Get-FileHash -Algorithm SHA256 -LiteralPath $ImagePath).Hash
   } catch {}
@@ -261,18 +258,19 @@ try {
     throw 'Installed runtime did not pass the package manifest check.'
   }
   Remove-LegacyShortcuts
-  if ($Action -eq 'cozy-cat') {
-    Apply-ThemeIfNeeded -ImagePath (Join-Path $bundleRoot 'cozy-cat.jpg') `
-      -ThemePath (Join-Path $bundleRoot 'theme-cozy-cat.json')
+  if ($Action -eq 'start') {
+    $imagePath = Get-PreferredImagePath
+    $themePath = Join-Path $bundleRoot 'theme.json'
   } else {
-    Apply-ThemeIfNeeded -ImagePath (Get-PreferredImagePath) `
-      -ThemePath (Join-Path $bundleRoot 'theme.json')
+    $imagePath = Join-Path $bundleRoot "$Action.jpg"
+    $themePath = Join-Path $bundleRoot "theme-$Action.json"
   }
+  Apply-ThemeIfNeeded -ImagePath $imagePath -ThemePath $themePath
 
   $startScript = Join-Path $engineRoot 'scripts\start-dream-skin.ps1'
   & $startScript -PromptRestart
   if (-not $?) { throw 'Theme launcher returned a failure status.' }
-  $activeLabel = if ($Action -eq 'cozy-cat') { 'Cozy Cat' } else { 'Neon Rain' }
+  $activeLabel = (Read-JsonFile -Path $themePath).name
   Write-Host "$activeLabel is active. No tray or hidden PowerShell process was created." -ForegroundColor Green
 } catch {
   Write-Host ''
