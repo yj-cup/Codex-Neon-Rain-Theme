@@ -2,6 +2,14 @@
 
 这是无托盘、无隐藏 PowerShell 快捷方式的精简主题包。
 
+## 正式版下载
+
+**[下载 Windows 主题包 v1.0.0（ZIP）](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/download/v1.0.0/Codex-Neon-Rain-Theme-v1.0.0.zip)**
+
+查看更新说明与最新正式版可前往 [GitHub Releases](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/latest)。
+
+下载后完整解压，打开包含 `启动主题.cmd` 的文件夹，按下方说明选择主题。
+
 ## 启动与切换
 
 1. 首次使用前保存输入并完全退出 Codex，保持主题目录和 `.runtime` 文件夹完整。
