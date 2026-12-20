@@ -781,9 +781,29 @@ function Stop-DreamSkinRecordedInjector {
   if (-not $processHandle) { return $true }
   try {
     if ($processHandle.HasExited) { return $true }
+    # Windows can reuse a PID after the watcher exits. Only a demonstrably
+    # newer process means the caller can archive the old state without a stop.
+    if ($State.injectorStartedAt) {
+      $recordedStart = [datetime]::MinValue
+      if ($State.injectorStartedAt -is [datetime]) {
+        $recordedStart = $State.injectorStartedAt
+      } else {
+        $null = [datetime]::TryParseExact(
+          [string]$State.injectorStartedAt, 'o', [Globalization.CultureInfo]::InvariantCulture,
+          [Globalization.DateTimeStyles]::RoundtripKind, [ref]$recordedStart)
+      }
+      $actualStart = $processHandle.StartTime.ToUniversalTime()
+      if ($recordedStart.Kind -ne [DateTimeKind]::Utc -or $actualStart -lt $recordedStart) {
+        throw "The recorded injector PID $processId start time is inconsistent. State was preserved."
+      }
+      if ($actualStart -gt $recordedStart) { return $false }
+    }
     $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" `
-      -OperationTimeoutSec 2 -ErrorAction SilentlyContinue
-    if (-not $process) { return $true }
+      -OperationTimeoutSec 5 -ErrorAction SilentlyContinue
+    if (-not $process) {
+      if ($processHandle.HasExited) { return $true }
+      throw "The recorded injector PID $processId is running, but its identity cannot be inspected. State was preserved."
+    }
 
     $expectedInjector = if ($State.injectorPath) {
       "$($State.injectorPath)"
@@ -813,14 +833,7 @@ function Stop-DreamSkinRecordedInjector {
       $browserPattern = '(?:^|\s)(?i:--browser-id)(?:=|\s+)' + [regex]::Escape("$($State.browserId)") + '(?=$|\s)'
       $injectorMatches = $injectorMatches -and [regex]::IsMatch($commandLine, $browserPattern)
     }
-    $startedAt = Get-DreamSkinProcessStartedAt -ProcessId $processId
-    $recordedStartedAt = if ($State.injectorStartedAt -is [datetime]) {
-      $State.injectorStartedAt.ToUniversalTime().ToString('o')
-    } else {
-      "$($State.injectorStartedAt)"
-    }
-    $startMatches = -not $State.injectorStartedAt -or $startedAt -eq $recordedStartedAt
-    $identityMatches = [bool]($isNodeExecutable -and $nodeMatches -and $injectorMatches -and $startMatches)
+    $identityMatches = [bool]($isNodeExecutable -and $nodeMatches -and $injectorMatches)
 
     if (-not $identityMatches) {
       throw "The recorded injector PID $processId is running, but its visible identity does not match the saved Dream Skin process. State was preserved."

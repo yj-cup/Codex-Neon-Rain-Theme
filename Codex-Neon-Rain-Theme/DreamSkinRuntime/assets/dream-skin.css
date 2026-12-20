@@ -273,7 +273,7 @@ html.codex-dream-skin .dream-home {
   background: var(--dream-accent-soft) !important;
 }
 
-html.codex-dream-skin .composer-surface-chrome {
+html.codex-dream-skin .composer-surface-chrome:not([data-composer-surface-variant="inline"]) {
   color: var(--dream-text) !important;
   border: 1px solid var(--dream-line) !important;
   border-radius: 18px !important;
@@ -441,28 +441,28 @@ html.codex-dream-skin main.dream-shell-main [data-composer-utility-rail] {
   backdrop-filter: blur(12px) saturate(1.05) !important;
 }
 
-/* Keep the current composer layout translucent over the wallpaper. */
-html.codex-dream-skin.dream-art-wide .composer-surface-chrome,
-html.codex-dream-skin.dream-art-wide [class*="_ComposerLayoutRoot_"],
-html.codex-dream-skin.dream-art-wide main.dream-shell-main [data-composer-layout][data-composer-surface-variant]:not([data-chatgpt-composer] *) {
+/* Leave overflow to the native layout so controls can extend beyond the glass. */
+html.codex-dream-skin.dream-art-wide
+  :is(.composer-surface-chrome, [class*="_ComposerLayoutRoot_"],
+    main.dream-shell-main [data-composer-layout][data-composer-surface-variant]
+  ):not([data-chatgpt-composer] *, [data-composer-surface-variant="inline"], [data-composer-surface-variant="inline"] *) {
   color: var(--dream-text) !important;
   background: var(--dream-immersive-composer) !important;
   border: 0 !important;
   border-radius: 22px !important;
-  overflow: hidden !important;
   box-shadow: 0 10px 30px color-mix(in oklab, var(--dream-canvas) 20%, transparent),
     inset 0 0 0 1px var(--dream-immersive-line) !important;
   backdrop-filter: blur(8px) saturate(1.05) brightness(1.15) !important;
 }
 
-html.codex-dream-skin.dream-art-wide .composer-surface-chrome::before {
+html.codex-dream-skin.dream-art-wide .composer-surface-chrome:not([data-composer-surface-variant="inline"])::before {
   content: none !important;
 }
 
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutBody_"],
+  [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutBody_"]:not([data-chatgpt-composer] *, [data-composer-surface-variant="inline"] *),
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
-  [data-composer-layout][data-composer-surface-variant] > [data-composer-body]:not([data-chatgpt-composer] *) {
+  [data-composer-layout][data-composer-surface-variant] > [data-composer-body]:not([data-chatgpt-composer] *, [data-composer-surface-variant="inline"] *) {
   background: transparent !important;
 }
 
@@ -544,14 +544,14 @@ html.codex-dream-skin.dream-art-wide main.dream-shell-main
   background: transparent !important;
 }
 
-/* Let messages scroll behind the transparent title bar. Move the header inset
-   inside the scroller so the first message and the composer stay in place. */
+/* Only use the title bar's empty center when the timeline has room on both
+   sides. Narrow panes retain the native inset and transparent header. */
 html.codex-dream-skin.dream-art-wide main.dream-shell-main
   > [class~="pt-(--app-shell-header-height)"]
-  > [data-app-shell-main-pane]:has(.thread-scroll-container[data-app-action-timeline-scroll]) {
+  > [data-app-shell-main-pane]:has(.thread-scroll-container[data-app-action-timeline-scroll].dream-wide-timeline) {
   margin-top: calc(-1 * var(--app-shell-header-height)) !important;
 
-  & .thread-scroll-container[data-app-action-timeline-scroll] {
+  & .thread-scroll-container[data-app-action-timeline-scroll].dream-wide-timeline {
     padding-top: calc(var(--app-shell-header-height) + var(--body-y, var(--thread-content-top-inset, 0px)) - var(--thread-scroll-edge, 0px)) !important;
     scroll-padding-top: calc(var(--app-shell-header-height) + var(--thread-scroll-padding-top, 0px)) !important;
   }
