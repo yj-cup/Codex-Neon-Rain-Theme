@@ -6,7 +6,7 @@
 
 ## 正式版下载
 
-**[下载 Windows 主题包 v1.0.0（ZIP）](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/download/v1.0.0/Codex-Neon-Rain-Theme-v1.0.0.zip)**
+**[下载 Windows 主题包 v1.0.1（ZIP）](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/download/v1.0.1/Codex-Neon-Rain-Theme-v1.0.1.zip)**
 
 查看更新说明与最新正式版可前往 [GitHub Releases](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/latest)。
 
