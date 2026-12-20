@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "custom-nightfall-jian-ge",
-  "name": "夜幕流影 · 健哥",
+  "id": "custom-nightfall",
+  "name": "夜幕流影",
   "image": "nightfall.jpg",
   "video": "nightfall.mp4",
   "appearance": "dark",

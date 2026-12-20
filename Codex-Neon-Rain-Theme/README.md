@@ -1,6 +1,12 @@
-# Codex 紫雨霓虹 · 精简版
+# Codex 精简版主题包
 
-这是无托盘、无隐藏 PowerShell 快捷方式的精简主题包。
+这是无托盘、无隐藏 PowerShell 快捷方式的 Windows 精简主题包。
+
+## 运行要求
+
+- Windows 10 / 11 与通过 Microsoft Store 安装的官方 `OpenAI.Codex` 应用
+- Node.js 22 或更高版本（`node.exe` 位于 `PATH` 中）
+- Windows PowerShell 5.1 或更高版本
 
 ## 启动与切换
 
@@ -32,4 +38,8 @@
 
 ## 安全边界
 
-底层仍使用 `127.0.0.1` 本机回环 CDP 注入，不修改 `WindowsApps`、`app.asar` 或官方签名。主题运行期间不要启动来路不明的本机程序。
+底层仅使用 `127.0.0.1` 本机回环 CDP 注入，不修改 `WindowsApps`、`app.asar` 或官方签名。主题运行期间不要启动来路不明的本机程序。
+
+## 开源协议与致谢
+
+本项目代码基于 MIT 协议开源，底层运行时源自 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)。内置壁纸与动态视频素材仅作个人桌面预览使用，版权归原作者所有。

@@ -269,13 +269,15 @@ function Initialize-DreamSkinThemeStore {
     Assert-DreamSkinNoReparseComponents -Path $activeTheme
     Copy-Item -LiteralPath (Join-Path $assetRoot 'theme.json') -Destination $activeTheme -Force
   }
-  $retiredPresetDirectory = Join-Path $paths.Saved 'preset-romantic-rose'
-  Assert-DreamSkinNoReparseComponents -Path $retiredPresetDirectory
-  if (Test-Path -LiteralPath $retiredPresetDirectory) {
-    Remove-Item -LiteralPath $retiredPresetDirectory -Recurse -Force
+  foreach ($retiredId in @('preset-romantic-rose', 'preset-arina-hashimoto')) {
+    $retiredPresetDirectory = Join-Path $paths.Saved $retiredId
+    Assert-DreamSkinNoReparseComponents -Path $retiredPresetDirectory
+    if (Test-Path -LiteralPath $retiredPresetDirectory) {
+      Remove-Item -LiteralPath $retiredPresetDirectory -Recurse -Force
+    }
   }
-  # Bundled Arina Hashimoto (default active wallpaper lives under assets/).
-  $presetDirectory = Join-Path $paths.Saved 'preset-arina-hashimoto'
+  # Bundled Neon Rain (default active wallpaper lives under assets/).
+  $presetDirectory = Join-Path $paths.Saved 'preset-neon-rain'
   $presetTheme = Join-Path $presetDirectory 'theme.json'
   Assert-DreamSkinNoReparseComponents -Path $presetDirectory
   Assert-DreamSkinNoReparseComponents -Path $presetTheme

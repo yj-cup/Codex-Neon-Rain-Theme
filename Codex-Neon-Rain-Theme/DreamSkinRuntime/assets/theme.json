@@ -1,19 +1,37 @@
 {
   "schemaVersion": 1,
-  "id": "preset-arina-hashimoto",
-  "name": "桥本有菜",
-  "brandSubtitle": "CODEX DREAM SKIN",
-  "tagline": "把柔光与玫瑰带进今天的工作台。",
+  "id": "preset-neon-rain",
+  "name": "紫雨霓虹",
+  "brandSubtitle": "CODEX NEON RAIN",
+  "tagline": "让灵感在雨夜与霓虹之间醒来。",
   "projectPrefix": "选择项目 · ",
   "projectLabel": "◉  选择项目",
-  "statusText": "DREAM SKIN ONLINE",
-  "quote": "MAKE SOMETHING WONDERFUL",
+  "statusText": "NEON RAIN ONLINE",
+  "quote": "BUILD BEYOND THE RAIN",
   "image": "dream-reference.jpg",
-  "appearance": "auto",
+  "appearance": "dark",
   "art": {
-    "focusX": 0.72,
-    "focusY": 0.45,
+    "focusX": 0.54,
+    "focusY": 0.48,
     "safeArea": "left",
     "taskMode": "ambient"
-  }
+  },
+  "palette": {
+    "accent": "#FF45D4"
+  },
+  "colors": {
+    "background": "#090D22",
+    "panel": "#14172F",
+    "panelAlt": "#1C2040",
+    "accent": "#FF45D4",
+    "accentAlt": "#6BE8FF",
+    "secondary": "#7867FF",
+    "highlight": "#FF75E3",
+    "text": "#F7F3FF",
+    "muted": "#BBB8D8",
+    "line": "rgba(125, 170, 255, .28)"
+  },
+  "promoTitle": "Codex Neon Rain",
+  "promoSub": "Purple rain, cyan light, focused work.",
+  "promoUrl": "https://github.com/yj-cup/Codex-Neon-Rain-Theme"
 }

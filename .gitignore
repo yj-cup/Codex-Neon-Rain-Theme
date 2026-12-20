@@ -1,0 +1,12 @@
+# IDE & local tool state
+.idea/
+.vscode/
+.codex/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak

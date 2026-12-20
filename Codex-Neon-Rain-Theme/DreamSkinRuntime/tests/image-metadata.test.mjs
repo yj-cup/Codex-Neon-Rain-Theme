@@ -16,9 +16,9 @@ const featured = await fs.readFile(path.join(windowsRoot, "assets", "dream-refer
 const helper = path.join(windowsRoot, "scripts", "image-metadata.mjs");
 
 assert.deepEqual(readImageMetadata(featured, ".jpg"), {
-  width: 2560,
-  height: 1440,
-  ratio: 2560 / 1440,
+  width: 1918,
+  height: 1078,
+  ratio: 1918 / 1078,
   wide: true,
   aspect: "wide",
   taskMode: "ambient",

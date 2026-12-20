@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "custom-cozy-cat-jian-ge",
-  "name": "暖夜猫语 · 健哥",
+  "id": "custom-cozy-cat",
+  "name": "暖夜猫语",
   "brandSubtitle": "CODEX COZY CAT",
   "tagline": "在柔光、黑猫与安静的夜里专注创造。",
   "projectPrefix": "选择项目 · ",
@@ -33,5 +33,5 @@
   },
   "promoTitle": "Codex Cozy Cat",
   "promoSub": "Warm light, quiet company, focused work.",
-  "promoUrl": "https://github.com/Fei-Away/Codex-Dream-Skin"
+  "promoUrl": "https://github.com/yj-cup/Codex-Neon-Rain-Theme"
 }

@@ -2,3 +2,10 @@
 /README.md text eol=lf
 /theme*.json text eol=lf
 /*.cmd text eol=lf
+/DreamSkinRuntime/**/*.ps1 text eol=lf
+/DreamSkinRuntime/**/*.mjs text eol=lf
+/DreamSkinRuntime/**/*.js text eol=lf
+/DreamSkinRuntime/**/*.css text eol=lf
+/DreamSkinRuntime/**/*.json text eol=lf
+/DreamSkinRuntime/**/*.md text eol=lf
+/DreamSkinRuntime/**/*.yaml text eol=lf

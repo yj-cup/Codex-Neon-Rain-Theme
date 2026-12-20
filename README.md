@@ -1,6 +1,8 @@
-# Codex 精简版
+# Codex 精简版主题包
 
-这是无托盘、无隐藏 PowerShell 快捷方式的精简主题包。
+这是适用于 Windows 版 Codex 的精简主题包，无托盘常驻程序、无隐藏 PowerShell 快捷方式，内置 6 套静态与动态视频主题。
+
+> 当前仅支持 Windows。如需 macOS 版本，欢迎在 [Issues](https://github.com/yj-cup/Codex-Neon-Rain-Theme/issues) 留言反馈。
 
 ## 正式版下载
 
@@ -9,6 +11,13 @@
 查看更新说明与最新正式版可前往 [GitHub Releases](https://github.com/yj-cup/Codex-Neon-Rain-Theme/releases/latest)。
 
 下载后完整解压，打开包含 `启动主题.cmd` 的文件夹，按下方说明选择主题。
+
+## 运行要求
+
+- **操作系统**：Windows 10 / 11
+- **Codex 客户端**：通过 **Microsoft Store** 安装且已注册到当前用户的官方 `OpenAI.Codex` 应用（非 Store 签名版本不支持）
+- **Node.js**：**22 或更高版本**，且 `node.exe` 已加入 `PATH`（内置 WebSocket 客户端依赖）
+- **PowerShell**：Windows PowerShell 5.1 或更高版本
 
 ## 启动与切换
 
@@ -40,4 +49,9 @@
 
 ## 安全边界
 
-底层仍使用 `127.0.0.1` 本机回环 CDP 注入，不修改 `WindowsApps`、`app.asar` 或官方签名。主题运行期间不要启动来路不明的本机程序。
+底层仅使用 `127.0.0.1` 本机回环 CDP 注入，不修改 `WindowsApps`、`app.asar` 或官方签名。主题运行期间不要启动来路不明的本机程序。
+
+## 开源协议与致谢
+
+- 本项目代码基于 [MIT License](./LICENSE) 开源，底层注入运行时源自 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)（MIT）。
+- 内置壁纸图片与动态视频素材仅作个人桌面预览使用，版权归原作者所有；如有侵权请联系删除。
