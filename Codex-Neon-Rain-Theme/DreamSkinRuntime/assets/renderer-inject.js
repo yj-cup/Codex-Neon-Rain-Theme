@@ -106,6 +106,9 @@
   let video = null;
   let videoFailed = false;
   const motion = videoUrl && window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduceMotion = () => motion.matches ||
+    document.documentElement.getAttribute("data-reduced-motion") === "true" ||
+    document.body?.getAttribute("data-reduced-motion") === "true";
   const detachVideo = () => {
     if (!video) return;
     const el = video;
@@ -119,9 +122,10 @@
   const syncPlayback = () => {
     if (!video) return;
     const el = video;
-    if (document.hidden || motion.matches) {
+    const reduced = reduceMotion();
+    if (document.hidden || reduced) {
       el.pause();
-      el.hidden = motion.matches;
+      el.hidden = reduced;
     } else if (el.paused) {
       el.play().catch(error => {
         if (video === el && error.name !== "AbortError") el.onerror();
@@ -138,7 +142,7 @@
     el.muted = el.loop = el.playsInline = el.disablePictureInPicture = true;
     el.hidden = true;
     el.setAttribute("aria-hidden", "true");
-    el.onplaying = () => { el.hidden = motion.matches; };
+    el.onplaying = () => { el.hidden = reduceMotion(); };
     el.onerror = () => {
       videoFailed = true;
       detachVideo(); // The JPEG remains on the body if the codec is unavailable.
@@ -364,7 +368,26 @@
     return "light";
   };
 
+  // Watch the scrollport, since either side panel can shrink it independently
+  // of the window. Allow a 736px message column and 232px per header control group.
+  let timeline = null;
+  const timelineObserver = typeof ResizeObserver === "function" && new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      if (target === timeline) target.classList.toggle("dream-wide-timeline", contentRect.width >= 1200);
+    }
+  });
+  const watchTimeline = (next) => {
+    if (timeline === next) return;
+    if (timelineObserver) timelineObserver.disconnect();
+    timeline?.classList.remove("dream-wide-timeline");
+    timeline = next;
+    if (timeline && timelineObserver) timelineObserver.observe(timeline);
+  };
+  const isPainted = node => node.checkVisibility?.({ visibilityProperty: true }) ?? true;
+  const visibleRoute = node => !node.closest?.('[hidden], [inert], [aria-hidden="true"]') && isPainted(node);
+
   const clearSkinDom = () => {
+    watchTimeline(null);
     detachVideo();
     const root = document.documentElement;
     root?.classList.remove(...ROOT_CLASSES);
@@ -389,11 +412,11 @@
       ? profile.aspect >= 2.25 ? "banner" : "ambient"
       : config.taskMode;
     const accent = config.accent || `rgb(${profile.accent.join(" ")})`;
-    let darkInk = luminance(...profile.accent) > .42;
-    if (config.immersive && /^#[\da-f]{6}$/i.test(accent)) {
-      const button = luminance(...accent.slice(1).match(/../g).map(hex => parseInt(hex, 16))) + .05;
-      darkInk = button / (luminance(26, 24, 28) + .05) > (luminance(250, 248, 251) + .05) / button;
-    }
+    const buttonRGB = /^#[\da-f]{6}$/i.test(accent)
+      ? accent.slice(1).match(/../g).map(hex => parseInt(hex, 16))
+      : profile.accent;
+    const button = luminance(...buttonRGB) + .05;
+    const darkInk = button / (luminance(26, 24, 28) + .05) > (luminance(250, 248, 251) + .05) / button;
     const accentInk = darkInk ? "rgb(26 24 28)" : "rgb(250 248 251)";
     root.classList.toggle("dream-theme-light", appearance === "light");
     root.classList.toggle("dream-theme-dark", appearance === "dark");
@@ -432,7 +455,8 @@
       'main[data-app-shell-main-surface], main.main-surface'
     )].find((candidate) => {
       const bounds = candidate.getBoundingClientRect();
-      return bounds.width > 0 && bounds.height > 0;
+      // Opening a dialog can make the whole painted shell inert.
+      return bounds.width > 0 && bounds.height > 0 && isPainted(candidate);
     });
     if (!shellMain) {
       clearSkinDom();
@@ -440,7 +464,7 @@
     }
 
     for (const candidate of document.querySelectorAll(`.${SHELL_CLASS}`)) {
-      if (candidate !== shellMain) candidate.classList.remove(SHELL_CLASS, "dream-home-shell");
+      if (candidate !== shellMain) candidate.classList.remove(SHELL_CLASS, "dream-home-shell", "dream-task");
     }
     shellMain.classList.add(SHELL_CLASS);
 
@@ -458,15 +482,17 @@
       style.dataset.dreamVersion = "3";
     }
 
-    const mainCandidates = [...shellMain.querySelectorAll('[role="main"]')];
-    const home = mainCandidates.find((candidate) =>
-      candidate.querySelector('[data-testid="home-icon"]'));
-    const activeCandidates = mainCandidates.length ? mainCandidates : [shellMain];
+    const activeCandidates = [...shellMain.querySelectorAll('[role="main"]')].filter(visibleRoute);
+    // Decorative home icons can themselves be aria-hidden while visible.
+    const home = activeCandidates.find(candidate =>
+      [...candidate.querySelectorAll('[data-testid="home-icon"]')].some(isPainted));
+    const timelines = shellMain.querySelectorAll('.thread-scroll-container[data-app-action-timeline-scroll]');
+    watchTimeline([...timelines].find(visibleRoute) ?? null);
     for (const candidate of document.querySelectorAll('[role="main"]')) {
       candidate.classList.toggle("dream-home", candidate === home);
       candidate.classList.toggle("dream-task", activeCandidates.includes(candidate) && candidate !== home);
     }
-    if (!mainCandidates.length) shellMain.classList.toggle("dream-task", !home);
+    shellMain.classList.toggle("dream-task", !activeCandidates.length);
     const utilityBars = new Set(home ? home.querySelectorAll('[class*="_homeUtilityBar_"]') : []);
     for (const candidate of document.querySelectorAll(`.${HOME_UTILITY_CLASS}`)) {
       if (!utilityBars.has(candidate)) candidate.classList.remove(HOME_UTILITY_CLASS);
@@ -507,24 +533,27 @@
       ensure();
     }, 180);
   };
-  observer = new MutationObserver(() => {
+  observer = new MutationObserver(records => {
     if (samplingNativeShell) return;
+    if (video && records.some(record => record.attributeName === "data-reduced-motion")) syncPlayback();
     scheduleEnsure();
   });
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["class", "data-theme", "data-appearance", "data-color-mode"],
+    attributeFilter: ["class", "data-theme", "data-appearance", "data-color-mode",
+      "data-reduced-motion", "hidden", "aria-hidden", "inert"],
   });
   const timer = setInterval(ensure, 5000);
   // Even older, static-only launchers disconnect the previous observer on switch.
-  const lifecycle = videoUrl ? {
+  const lifecycle = {
     disconnect() {
       observer.disconnect();
+      watchTimeline(null);
       disposeVideo();
     },
-  } : observer;
+  };
   window[STATE_KEY] = {
     ensure, cleanup, observer: lifecycle, timer, scheduler, artUrl, profile, config, installToken, version: "1.2.0",
   };

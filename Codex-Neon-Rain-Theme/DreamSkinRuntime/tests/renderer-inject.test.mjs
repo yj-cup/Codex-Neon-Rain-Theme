@@ -31,9 +31,9 @@ assert.match(css, /var\(--dream-surface-raised\) 70%, var\(--dream-text\)/, "The
 assert.match(css, /backdrop-filter: blur\(8px\) saturate\(1\.05\) brightness\(1\.15\)/, "The composer must show the wallpaper through the glass.");
 assert.match(css, /\[class\*="_ComposerLayoutRoot_"\]/, "The composer selector must match the current Codex layout class.");
 const threadInset = css.split("}").find(rule => rule.includes('pt-(--app-shell-header-height)')) ?? "";
-assert.match(threadInset, /> \[data-app-shell-main-pane\]:has\(\.thread-scroll-container\[data-app-action-timeline-scroll\]\)/);
+assert.match(threadInset, /> \[data-app-shell-main-pane\]:has\(\.thread-scroll-container\[data-app-action-timeline-scroll\]\.dream-wide-timeline\)/);
 assert.match(threadInset, /margin-top: calc\(-1 \* var\(--app-shell-header-height\)\)/);
-assert.match(threadInset, /& \.thread-scroll-container\[data-app-action-timeline-scroll\]\s*\{\s*padding-top: calc\(var\(--app-shell-header-height\) \+ var\(--body-y,/);
+assert.match(threadInset, /& \.thread-scroll-container\[data-app-action-timeline-scroll\]\.dream-wide-timeline\s*\{\s*padding-top: calc\(var\(--app-shell-header-height\) \+ var\(--body-y,/);
 assert.match(threadInset, /scroll-padding-top: calc\(var\(--app-shell-header-height\)/);
 assert.doesNotMatch(css, /dream-thread-top-fade|dream-hide-image-edge/, "Keep messages and images visible as they pass the title.");
 
@@ -49,8 +49,10 @@ const chatComposer = css.split("}").find(rule => rule.includes("[data-chatgpt-co
 assert.match(chatComposer, /--composer-layout-surface-fill: var\(--dream-immersive-composer\) !important/);
 assert.match(chatComposer, /--composer-layout-surface-backdrop-filter: blur\(8px\)/);
 assert.doesNotMatch(chatComposer, /border-radius:|overflow:/, "Preserve ChatGPT's single-line and attachment radii.");
-assert.match(css, /\[data-composer-surface-variant\]:not\(\[data-chatgpt-composer\] \*\)/);
-assert.match(css, /\[data-composer-body\]:not\(\[data-chatgpt-composer\] \*\)/, "The home body paints the glass.");
+const nativeComposer = css.split("}").find(rule => rule.includes('_ComposerLayoutRoot_') && rule.includes('data-composer-layout')) ?? "";
+assert.match(nativeComposer, /:not\(\[data-chatgpt-composer\] \*, \[data-composer-surface-variant="inline"\]/);
+assert.doesNotMatch(nativeComposer, /overflow:/, "Native inline controls and attachment scroll areas must keep their overflow.");
+assert.match(css, /\[data-composer-body\]:not\(\[data-chatgpt-composer\] \*, \[data-composer-surface-variant="inline"\] \*\)/);
 
 const utilityRail = css.split("}").find(rule => rule.includes("[data-composer-utility-rail]")) ?? "";
 assert.match(utilityRail, /html\.codex-dream-skin main\.dream-shell-main \[data-composer-utility-rail\]\s*\{/);
@@ -252,10 +254,8 @@ function createFixture({
   const utilityNode = { classList: makeClassList(utilityClasses) };
   const routeMain = {
     classList: makeClassList(routeClasses),
-    querySelector(selector) {
-      return selector === '[data-testid="home-icon"]' && homePresent ? {} : null;
-    },
     querySelectorAll(selector) {
+      if (selector === '[data-testid="home-icon"]' && homePresent) return [{}];
       if (selector === '[class*="_homeUtilityBar_"]' && utilityPresent) return [utilityNode];
       return [];
     },
@@ -388,6 +388,9 @@ function createFixture({
     rootStyles,
     revokedUrls,
     shellClasses,
+    shellMain,
+    routeMain,
+    makeClassList,
     hiddenShellClasses,
     routeClasses,
     utilityClasses,
@@ -432,8 +435,16 @@ assert.equal(player.paused, true);
 motionDocument.hidden = false;
 listeners.get("visibilitychange")();
 assert.equal(player.paused, false);
+const motionObserver = motionFixture.observers[0];
+assert.ok(motionObserver.options.attributeFilter.includes("data-reduced-motion"));
+const appMotionChange = () => motionObserver.callback([{ attributeName: "data-reduced-motion" }]);
+motionDocument.documentElement.getAttribute = key => key === "data-reduced-motion" ? "true" : null;
+appMotionChange();
+assert.ok(player.paused && player.hidden);
 motionPreference.matches = true;
 listeners.get("change")();
+motionDocument.documentElement.getAttribute = () => null;
+appMotionChange();
 assert.ok(player.paused && player.hidden);
 motionPreference.matches = false;
 listeners.get("change")();
@@ -463,7 +474,31 @@ assert.equal(hiddenHome.hiddenShellClasses.has("dream-shell-main"), false,
   "The hidden home surface must not receive the skin.");
 
 const main = createFixture({ shellPresent: true });
+let resize;
+let observed;
+main.context.ResizeObserver = class {
+  constructor(callback) { resize = callback; }
+  observe(element) { observed = element; }
+  disconnect() { observed = null; }
+};
+const timeline = { classList: main.makeClassList() };
+const routes = main.shellMain.querySelectorAll;
+const cachedHome = {
+  checkVisibility: () => false,
+  querySelectorAll: () => [{}],
+};
+main.shellMain.querySelectorAll = selector => {
+  if (selector.includes("data-app-action-timeline-scroll")) return [timeline];
+  if (selector === '[role="main"]') return [cachedHome, main.routeMain];
+  return routes(selector);
+};
 const mainResult = vm.runInNewContext(payload, main.context);
+assert.equal(main.shellClasses.has("dream-home-shell"), false);
+assert.equal(observed, timeline);
+for (const width of [936, 1319, 1050, 760, 1319]) {
+  resize([{ target: timeline, contentRect: { width } }]);
+  assert.equal(timeline.classList.contains("dream-wide-timeline"), width === 1319);
+}
 assert.equal(mainResult.installed, true);
 assert.equal(main.rootClasses.has("codex-dream-skin"), true);
 assert.equal(main.rootStyles.get("--dream-art"), 'url("blob:fixture-1")');
@@ -475,6 +510,8 @@ assert.equal(main.rootClasses.has("dream-task-ambient"), true);
 assert.equal(main.shellClasses.has("dream-shell-main"), true);
 assert.equal(main.routeClasses.has("dream-task"), true);
 assert.equal(main.context.window.__CODEX_DREAM_SKIN_STATE__.cleanup(), true);
+assert.equal(observed, null);
+assert.equal(timeline.classList.contains("dream-wide-timeline"), false);
 assert.equal(main.rootClasses.has("codex-dream-skin"), false);
 assert.equal(main.rootClasses.has("dream-theme-dark"), false);
 assert.equal(main.nodes.has("codex-dream-skin-style"), false);
@@ -591,6 +628,13 @@ await Promise.resolve();
 assert.equal(standardArt.rootClasses.has("dream-art-standard"), true);
 assert.equal(standardArt.rootClasses.has("dream-task-ambient"), true);
 assert.equal(standardArt.rootClasses.has("dream-task-banner"), false);
+
+for (const accent of ["#FF45D4", "#C78E83", "#303038"]) {
+  const fixed = createFixture({ shellPresent: true });
+  vm.runInNewContext(buildPayload({ palette: { accent } }), fixed.context);
+  assert.equal(fixed.rootStyles.get("--dream-accent-ink"),
+    accent === "#303038" ? "rgb(250 248 251)" : "rgb(26 24 28)");
+}
 
 const portrait = createFixture({
   shellPresent: true,

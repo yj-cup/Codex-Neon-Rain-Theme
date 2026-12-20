@@ -25,15 +25,39 @@ try {
     $state.injectorStartedAt,
     [Globalization.CultureInfo]::InvariantCulture,
     [Globalization.DateTimeStyles]::RoundtripKind)
-  $mismatchRejected = $false
-  try { $null = Stop-DreamSkinRecordedInjector -State $state } catch {
-    if ($_.Exception.Message -notmatch 'identity does not match') { throw }
-    $mismatchRejected = $true
+  $actualStart = $state.injectorStartedAt
+  $oldStart = $actualStart.AddDays(-1)
+  # A new owner of a recycled PID must survive, even with a different port.
+  foreach ($stamp in @($oldStart, $oldStart.ToString('o'))) {
+    $state.injectorStartedAt = $stamp
+    if ($false -ne (Stop-DreamSkinRecordedInjector -State $state) -or $child.HasExited) {
+      throw 'A reused PID must signal stale state without stopping its new owner.'
+    }
   }
-  if (-not $mismatchRejected -or $child.HasExited) {
-    throw 'Mismatched state must leave the running process untouched.'
+  foreach ($stamp in @($actualStart, $actualStart.AddDays(1), 'invalid')) {
+    $state.injectorStartedAt = $stamp
+    # Isolate the bad port from bad timestamps with otherwise matching arguments.
+    $state.port = if ($stamp -eq $actualStart) { 19336 } else { 19335 }
+    $mismatchRejected = $false
+    try { $null = Stop-DreamSkinRecordedInjector -State $state } catch {
+      if ($_.Exception.Message -notmatch 'identity does not match|start time is inconsistent') { throw }
+      $mismatchRejected = $true
+    }
+    if (-not $mismatchRejected -or $child.HasExited) {
+      throw 'Mismatched state must leave the running process untouched.'
+    }
   }
+  $state.injectorStartedAt = $actualStart
   $state.port = 19335
+  & {
+    function Get-CimInstance { return $null }
+    try {
+      $null = Stop-DreamSkinRecordedInjector -State $state
+      throw 'Missing CIM data must not count as an exited process.'
+    } catch {
+      if ($_.Exception.Message -notmatch 'identity cannot be inspected') { throw }
+    }
+  }
   if (-not (Stop-DreamSkinRecordedInjector -State $state) -or -not $child.WaitForExit(5000)) {
     throw 'The matched injector did not exit.'
   }
@@ -41,7 +65,7 @@ try {
   if (-not (Stop-DreamSkinRecordedInjector -State $state)) {
     throw 'A terminated process with an open handle must count as stopped.'
   }
-  Write-Host 'PASS: recorded injector exit is handle-safe and mismatched state preserves the process.'
+  Write-Host 'PASS: reused PIDs are stale, uncertain identities are preserved, and verified exit is handle-safe.'
 } finally {
   if (-not $child.HasExited) {
     Stop-Process -InputObject $child -Force -ErrorAction SilentlyContinue
