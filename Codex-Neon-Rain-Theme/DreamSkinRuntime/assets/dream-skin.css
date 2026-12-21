@@ -433,6 +433,19 @@ html.codex-dream-skin main.dream-shell-main [data-settings-panel]
   }
 }
 
+/* The profile pane already sits over the shell's wallpaper tint. */
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  .bg-surface:has(> [data-profile-scroll]) {
+  background-color: transparent !important;
+}
+
+html.codex-dream-skin.dream-art-wide main.dream-shell-main
+  [data-profile-scroll] [class~="group/showcase"] [class*="showcaseEmptyState-"] {
+  background-color: color-mix(in oklab, var(--dream-surface-raised) 58%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--dream-immersive-line) !important;
+  backdrop-filter: blur(8px) saturate(1.04) !important;
+}
+
 /* Frost the host/project controls without styling other items in the same rail. */
 html.codex-dream-skin main.dream-shell-main [data-composer-utility-rail] {
   color: var(--dream-text) !important;

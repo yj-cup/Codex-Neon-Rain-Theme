@@ -45,6 +45,12 @@ assert.match(settingsGlass, /background: color-mix\([^;]+transparent\)/);
 assert.match(settingsGlass, /backdrop-filter: blur\(/);
 assert.match(css, /\[data-settings-panel\][^{}]+\{\s*&,\s*& > \.bg-surface\.flex\.justify-end\.px-panel\s*\{\s*background: transparent !important/);
 
+assert.match(css, /main\.dream-shell-main\s+\.bg-surface:has\(> \[data-profile-scroll\]\)\s*\{\s*background-color: transparent !important/);
+const profileShowcase = css.split("}").find(rule => rule.includes("showcaseEmptyState-")) ?? "";
+assert.match(profileShowcase, /\[data-profile-scroll\]\s+\[class~="group\/showcase"\]\s+\[class\*="showcaseEmptyState-"\]/);
+assert.match(profileShowcase, /background-color: color-mix\([^;]+transparent\)/);
+assert.match(profileShowcase, /backdrop-filter: blur\(8px\)/);
+
 const chatComposer = css.split("}").find(rule => rule.includes("[data-chatgpt-composer]") && rule.includes("--composer-layout-surface-fill:")) ?? "";
 assert.match(chatComposer, /--composer-layout-surface-fill: var\(--dream-immersive-composer\) !important/);
 assert.match(chatComposer, /--composer-layout-surface-backdrop-filter: blur\(8px\)/);
