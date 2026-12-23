@@ -317,7 +317,11 @@ html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)
   :is([data-app-shell-frame][data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"][aria-hidden="true"]),
 html.codex-dream-skin.dream-art-wide:is(.dream-task-ambient, .dream-task-banner):has(main.dream-shell-main:not(.dream-home-shell))
   :is([data-app-shell-frame][data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"][aria-hidden="true"]) {
-  background: transparent !important;
+  /* Codex 26.1218 paints the pane fill on the backing's ::before. */
+  &,
+  &[data-app-shell-surface-backing]::before {
+    background: transparent !important;
+  }
 }
 
 html.codex-dream-skin.dream-art-wide:has(main.dream-shell-main.dream-home-shell)

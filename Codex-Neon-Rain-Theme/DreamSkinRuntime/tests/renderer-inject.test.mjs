@@ -37,6 +37,12 @@ assert.match(threadInset, /& \.thread-scroll-container\[data-app-action-timeline
 assert.match(threadInset, /scroll-padding-top: calc\(var\(--app-shell-header-height\)/);
 assert.doesNotMatch(css, /dream-thread-top-fade|dream-hide-image-edge/, "Keep messages and images visible as they pass the title.");
 
+const shellBacking = css.split("}").find(rule => rule.includes("[data-app-shell-surface-backing=")) ?? "";
+assert.match(shellBacking, /dream-home-shell/);
+assert.match(shellBacking, /dream-task-ambient/);
+assert.match(shellBacking, /&,\s*&\[data-app-shell-surface-backing\]::before\s*\{\s*background: transparent !important/,
+  "Clear both the native backing and the pseudo-element used by newer Codex builds.");
+
 const settingsGlass = css.split("}").find(rule => rule.includes("[data-settings-panel]")) ?? "";
 assert.match(settingsGlass, /main\.dream-shell-main:has\([^{}]+\)::after/);
 assert.match(settingsGlass, /:not\(\.settings-dialog-content, \[role="dialog"\] \*\)/);
